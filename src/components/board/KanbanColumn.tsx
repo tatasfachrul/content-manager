@@ -47,7 +47,7 @@ export function KanbanColumn({
       className={[
         "flex w-[288px] min-w-[272px] shrink-0 snap-start flex-col rounded-[12px] border bg-surface transition-colors duration-150 ease-out",
         isDropTarget
-          ? "border-accent bg-[#1F1D17]"
+          ? "border-accent bg-accent-soft"
           : "border-border-subtle",
       ].join(" ")}
     >
@@ -74,7 +74,7 @@ export function KanbanColumn({
           onClick={() => onAddContent(stage)}
           aria-label={`Add content to ${label}`}
           title={`Add content to ${label}`}
-          className="inline-flex min-h-11 min-w-11 lg:min-h-8 lg:min-w-8 shrink-0 items-center justify-center rounded-[8px] border border-border-control bg-elevated text-text-secondary transition-colors duration-150 ease-out hover:border-[#858FA6] hover:bg-[#2A2E36] hover:text-text-primary active:scale-[0.99]"
+          className="inline-flex min-h-11 min-w-11 lg:min-h-8 lg:min-w-8 shrink-0 items-center justify-center rounded-[8px] border border-border-control bg-elevated text-text-secondary transition-colors duration-150 ease-out hover:border-border-control-hover hover:bg-elevated-hover hover:text-text-primary active:scale-[0.99]"
         >
           <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         </button>

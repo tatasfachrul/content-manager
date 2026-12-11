@@ -554,7 +554,7 @@ export function MediaUploader({
           onDragLeave={() => setIsDragOver(false)}
           onDrop={handleVideoDrop}
           className={[
-            "relative mx-auto w-full max-w-[260px] aspect-[9/16] max-h-[462px] rounded-[10px] border bg-[#0B0C0E] overflow-hidden flex items-center justify-center transition-colors duration-150 ease-out",
+            "relative mx-auto w-full max-w-[260px] aspect-[9/16] max-h-[462px] rounded-[10px] border bg-media-matte overflow-hidden flex items-center justify-center transition-colors duration-150 ease-out",
             isDragOver ? "border-accent" : "border-border-subtle",
           ].join(" ")}
         >
@@ -608,7 +608,7 @@ export function MediaUploader({
                 controls
                 playsInline
                 preload="metadata"
-                className="h-full w-full object-contain bg-[#0B0C0E]"
+                className="h-full w-full object-contain bg-media-matte"
               />
             ) : null
           ) : (
@@ -733,7 +733,7 @@ export function MediaUploader({
         />
 
         <div className="flex items-center gap-3.5">
-          <div className="h-24 w-[54px] shrink-0 overflow-hidden rounded-[8px] border border-border-subtle bg-[#0B0C0E] flex items-center justify-center">
+          <div className="h-24 w-[54px] shrink-0 overflow-hidden rounded-[8px] border border-border-subtle bg-media-matte flex items-center justify-center">
             {thumbnailViewUrl ? (
               // Presigned R2 URLs are dynamic short-lived signed endpoints.
               // eslint-disable-next-line @next/next/no-img-element

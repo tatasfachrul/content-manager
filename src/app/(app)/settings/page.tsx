@@ -219,7 +219,7 @@ async function SettingsContent({
       {oauthStatus === "connected" ? (
         <div
           role="status"
-          className="flex flex-col items-start justify-between gap-3 rounded-[12px] border border-[#1E4B3B] border-l-[3px] border-l-status-published-icon bg-status-published-bg px-4 py-3.5 sm:flex-row sm:items-center"
+          className="flex flex-col items-start justify-between gap-3 rounded-[12px] border border-status-published-border border-l-[3px] border-l-status-published-icon bg-status-published-bg px-4 py-3.5 sm:flex-row sm:items-center"
         >
           <div className="flex items-start gap-3">
             <CheckCircle2
@@ -241,7 +241,7 @@ async function SettingsContent({
           <Link
             href="/settings"
             aria-label="Dismiss connection status message"
-            className="inline-flex min-h-11 lg:min-h-9 shrink-0 items-center gap-1.5 rounded-[8px] border border-[#1E4B3B] bg-canvas/40 px-3 text-xs font-medium text-status-published-fg transition-colors duration-150 ease-out hover:bg-canvas/70"
+            className="inline-flex min-h-11 lg:min-h-9 shrink-0 items-center gap-1.5 rounded-[8px] border border-status-published-border bg-surface/75 px-3 text-xs font-medium text-status-published-fg transition-colors duration-150 ease-out hover:bg-surface"
           >
             <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>Dismiss</span>

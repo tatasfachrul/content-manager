@@ -16,6 +16,15 @@ function isAuthCallbackRoute(pathname: string): boolean {
   return pathname === "/auth/callback" || pathname.startsWith("/auth/callback/");
 }
 
+function isPublicLegalRoute(pathname: string): boolean {
+  return (
+    pathname === "/privacy" ||
+    pathname.startsWith("/privacy/") ||
+    pathname === "/terms" ||
+    pathname.startsWith("/terms/")
+  );
+}
+
 function isLoginRoute(pathname: string): boolean {
   return pathname === "/login";
 }
@@ -37,7 +46,8 @@ export async function proxy(request: NextRequest) {
   if (
     isPublicScheduleRoute(pathname) ||
     isLogoutRoute(pathname) ||
-    isAuthCallbackRoute(pathname)
+    isAuthCallbackRoute(pathname) ||
+    isPublicLegalRoute(pathname)
   ) {
     return NextResponse.next();
   }

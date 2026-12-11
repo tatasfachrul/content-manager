@@ -14,28 +14,28 @@ export const PLATFORM_META: Record<SocialPlatform, PlatformMeta> = {
     name: "Instagram Reels",
     shortLabel: "IG",
     colorClass: "text-platform-instagram",
-    colorHex: "#F472B6",
+    colorHex: "#C02674",
   },
   youtube: {
     id: "youtube",
     name: "YouTube Shorts",
     shortLabel: "YT",
     colorClass: "text-platform-youtube",
-    colorHex: "#FF6B6B",
+    colorHex: "#CC2936",
   },
   facebook: {
     id: "facebook",
     name: "Facebook Reels",
     shortLabel: "FB",
     colorClass: "text-platform-facebook",
-    colorHex: "#60A5FA",
+    colorHex: "#2864B4",
   },
   tiktok: {
     id: "tiktok",
     name: "TikTok",
     shortLabel: "TT",
     colorClass: "text-platform-tiktok",
-    colorHex: "#2DD4BF",
+    colorHex: "#0F766E",
   },
 };
 
@@ -50,11 +50,14 @@ const STATUS_LABELS: Record<PublishStatus, string> = {
 
 const STATUS_SURFACE_CLASSES: Record<PublishStatus, string> = {
   draft: "bg-elevated text-text-secondary border-border-subtle",
-  scheduled: "bg-status-scheduled-bg text-status-scheduled-fg border-[#223C63]",
-  queued: "bg-status-scheduled-bg text-status-scheduled-fg border-[#223C63]",
+  scheduled:
+    "bg-status-scheduled-bg text-status-scheduled-fg border-status-scheduled-border",
+  queued:
+    "bg-status-scheduled-bg text-status-scheduled-fg border-status-scheduled-border",
   processing:
-    "bg-status-processing-bg text-status-processing-fg border-[#523C14]",
-  published: "bg-status-published-bg text-status-published-fg border-[#1E4B3B]",
+    "bg-status-processing-bg text-status-processing-fg border-status-processing-border",
+  published:
+    "bg-status-published-bg text-status-published-fg border-status-published-border",
   failed:
     "bg-status-failed-bg text-status-failed-fg border-status-failed-border",
 };

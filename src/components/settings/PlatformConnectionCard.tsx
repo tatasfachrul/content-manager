@@ -321,7 +321,7 @@ export function PlatformConnectionCard({
               >
                 {missingEnvVars.map((envVar) => (
                   <li key={envVar}>
-                    <code className="inline-block rounded-[6px] border border-[#523C14] bg-status-processing-bg px-2 py-1 font-mono text-xs font-medium text-status-processing-fg tabular-nums">
+                    <code className="inline-block rounded-[6px] border border-status-processing-border bg-status-processing-bg px-2 py-1 font-mono text-xs font-medium text-status-processing-fg tabular-nums">
                       {envVar}
                     </code>
                   </li>
@@ -357,7 +357,7 @@ export function PlatformConnectionCard({
               ) : isExpiringSoon ? (
                 <div
                   role="status"
-                  className="flex items-start gap-2.5 rounded-[8px] border border-[#523C14] border-l-[3px] border-l-status-processing-icon bg-status-processing-bg px-3.5 py-2.5 text-xs leading-[1.5] text-status-processing-fg"
+                  className="flex items-start gap-2.5 rounded-[8px] border border-status-processing-border border-l-[3px] border-l-status-processing-icon bg-status-processing-bg px-3.5 py-2.5 text-xs leading-[1.5] text-status-processing-fg"
                 >
                   <AlertTriangle
                     className="mt-0.5 h-4 w-4 shrink-0 text-status-processing-icon"
@@ -451,7 +451,7 @@ export function PlatformConnectionCard({
                   "inline-flex min-h-11 lg:min-h-10 items-center justify-center gap-2 rounded-[8px] px-4 text-sm transition-colors duration-150 ease-out whitespace-nowrap",
                   isTokenExpired
                     ? "bg-accent font-semibold text-accent-ink hover:bg-accent-hover active:scale-[0.99]"
-                    : "border border-border-control bg-elevated font-medium text-text-primary hover:border-[#858FA6] hover:bg-[#2A2E36] active:scale-[0.99]",
+                    : "border border-border-control bg-elevated font-medium text-text-primary hover:border-border-control-hover hover:bg-elevated-hover active:scale-[0.99]",
                 ].join(" ")}
               >
                 <RefreshCw

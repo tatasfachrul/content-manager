@@ -17,7 +17,7 @@ interface FieldWrapperProps {
 }
 
 const BASE_CONTROL_CLASSES =
-  "w-full rounded-[8px] bg-canvas border border-border-control px-3 py-2.5 text-sm leading-[1.5] text-text-primary placeholder:text-text-muted transition-colors duration-150 ease-out hover:border-[#858FA6] disabled:opacity-50";
+  "w-full rounded-[8px] bg-surface border border-border-control px-3 py-2.5 text-sm leading-[1.5] text-text-primary placeholder:text-text-muted transition-colors duration-150 ease-out hover:border-border-control-hover disabled:opacity-50";
 
 function FieldWrapper({
   label,

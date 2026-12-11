@@ -1,44 +1,58 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #111214;
-  --bg-surface: #191B1F;
-  --bg-elevated: #22252B;
-  --border-subtle: #2B2F38;
-  --border-hover: #434957;
-  --border-control: #687082;
-  --text-primary: #F4F5F7;
-  --text-secondary: #A7AEBC;
-  --text-muted: #949CAB;
-  --accent-primary: #F5A524;
-  --accent-hover: #FFB743;
-  --accent-ink: #111214;
-  --status-published-fg: #6EE7B7;
-  --status-published-bg: #102820;
-  --status-published-icon: #34D399;
-  --status-scheduled-fg: #93C5FD;
-  --status-scheduled-bg: #132238;
-  --status-scheduled-icon: #60A5FA;
-  --status-processing-fg: #FCD34D;
-  --status-processing-bg: #2B200B;
-  --status-processing-icon: #F5A524;
-  --status-failed-fg: #FCA5A5;
-  --status-failed-bg: #331518;
-  --status-failed-border: #5C2329;
-  --status-failed-icon: #F87171;
-  --platform-instagram: #F472B6;
-  --platform-youtube: #FF6B6B;
-  --platform-facebook: #60A5FA;
-  --platform-tiktok: #2DD4BF;
+  --bg-canvas: #F7F8FA;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #EEF2F7;
+  --bg-elevated-hover: #E4EAF3;
+  --bg-accent-soft: #EDF4FD;
+  --bg-scrim: rgba(22, 32, 50, 0.42);
+  --bg-media-matte: #141923;
+  --border-subtle: #DFE5EE;
+  --border-hover: #B8C4D6;
+  --border-control: #7B899E;
+  --border-control-hover: #5A6A82;
+  --text-primary: #162032;
+  --text-secondary: #46546B;
+  --text-muted: #5B6980;
+  --accent-primary: #366BB3;
+  --accent-hover: #2B5999;
+  --accent-ink: #FFFFFF;
+  --status-published-fg: #145A41;
+  --status-published-bg: #E7F6EF;
+  --status-published-border: #B7E4D0;
+  --status-published-icon: #1B7A57;
+  --status-scheduled-fg: #1F4E8C;
+  --status-scheduled-bg: #E8F1FC;
+  --status-scheduled-border: #BDD5F5;
+  --status-scheduled-icon: #366BB3;
+  --status-processing-fg: #7C4A03;
+  --status-processing-bg: #FEF5E1;
+  --status-processing-border: #F3D695;
+  --status-processing-icon: #B4690E;
+  --status-failed-fg: #991B2B;
+  --status-failed-bg: #FDECEC;
+  --status-failed-hover: #FAD8DA;
+  --status-failed-border: #F3C0C6;
+  --status-failed-icon: #C82838;
+  --platform-instagram: #C02674;
+  --platform-youtube: #CC2936;
+  --platform-facebook: #2864B4;
+  --platform-tiktok: #0F766E;
 }
 
 @theme inline {
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);
   --color-elevated: var(--bg-elevated);
+  --color-elevated-hover: var(--bg-elevated-hover);
+  --color-accent-soft: var(--bg-accent-soft);
+  --color-scrim: var(--bg-scrim);
+  --color-media-matte: var(--bg-media-matte);
   --color-border-subtle: var(--border-subtle);
   --color-border-hover: var(--border-hover);
   --color-border-control: var(--border-control);
+  --color-border-control-hover: var(--border-control-hover);
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
   --color-text-muted: var(--text-muted);
@@ -47,15 +61,19 @@
   --color-accent-ink: var(--accent-ink);
   --color-status-published-fg: var(--status-published-fg);
   --color-status-published-bg: var(--status-published-bg);
+  --color-status-published-border: var(--status-published-border);
   --color-status-published-icon: var(--status-published-icon);
   --color-status-scheduled-fg: var(--status-scheduled-fg);
   --color-status-scheduled-bg: var(--status-scheduled-bg);
+  --color-status-scheduled-border: var(--status-scheduled-border);
   --color-status-scheduled-icon: var(--status-scheduled-icon);
   --color-status-processing-fg: var(--status-processing-fg);
   --color-status-processing-bg: var(--status-processing-bg);
+  --color-status-processing-border: var(--status-processing-border);
   --color-status-processing-icon: var(--status-processing-icon);
   --color-status-failed-fg: var(--status-failed-fg);
   --color-status-failed-bg: var(--status-failed-bg);
+  --color-status-failed-hover: var(--status-failed-hover);
   --color-status-failed-border: var(--status-failed-border);
   --color-status-failed-icon: var(--status-failed-icon);
   --color-platform-instagram: var(--platform-instagram);
@@ -68,7 +86,7 @@
 
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
   }

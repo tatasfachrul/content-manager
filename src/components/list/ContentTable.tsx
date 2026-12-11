@@ -48,10 +48,13 @@ const NUMBER_FORMATTER = new Intl.NumberFormat("en-US");
 const STAGE_BADGE_CLASSES: Record<ContentStage, string> = {
   idea: "bg-elevated text-text-secondary border-border-subtle",
   scripting: "bg-elevated text-text-primary border-border-subtle",
-  filming: "bg-status-processing-bg text-status-processing-fg border-[#523C14]",
-  editing: "bg-elevated text-text-primary border-[#434957]",
-  ready: "bg-status-scheduled-bg text-status-scheduled-fg border-[#223C63]",
-  posted: "bg-status-published-bg text-status-published-fg border-[#1E4B3B]",
+  filming:
+    "bg-status-processing-bg text-status-processing-fg border-status-processing-border",
+  editing: "bg-elevated text-text-primary border-border-hover",
+  ready:
+    "bg-status-scheduled-bg text-status-scheduled-fg border-status-scheduled-border",
+  posted:
+    "bg-status-published-bg text-status-published-fg border-status-published-border",
 };
 
 const emptySubscribe = () => () => {};

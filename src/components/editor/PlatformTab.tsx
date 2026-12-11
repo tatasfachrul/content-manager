@@ -758,7 +758,7 @@ export function PlatformTab({
                 setStatusMessage(null);
               }}
               className={[
-                "w-full min-h-11 lg:min-h-10 rounded-[8px] bg-canvas border px-3 py-2.5 font-mono text-sm text-text-primary tabular-nums transition-colors duration-150 ease-out hover:border-[#858FA6]",
+                "w-full min-h-11 lg:min-h-10 rounded-[8px] bg-surface border px-3 py-2.5 font-mono text-sm text-text-primary tabular-nums transition-colors duration-150 ease-out hover:border-border-control-hover",
                 scheduleError
                   ? "border-status-failed-icon"
                   : "border-border-control",
@@ -796,7 +796,7 @@ export function PlatformTab({
                   href={validLiveUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 lg:min-h-9 items-center gap-1.5 rounded-[8px] border border-border-control bg-elevated px-3 text-xs font-medium text-text-primary transition-colors duration-150 ease-out hover:bg-[#2A2E36] hover:border-[#858FA6]"
+                  className="inline-flex min-h-11 lg:min-h-9 items-center gap-1.5 rounded-[8px] border border-border-control bg-elevated px-3 text-xs font-medium text-text-primary transition-colors duration-150 ease-out hover:bg-elevated-hover hover:border-border-control-hover"
                 >
                   <ExternalLink
                     className="h-3.5 w-3.5"
@@ -836,7 +836,7 @@ export function PlatformTab({
           </div>
           <Link
             href="/settings"
-            className="inline-flex min-h-11 lg:min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-border-control bg-elevated px-3 text-xs font-medium text-text-primary transition-colors duration-150 ease-out hover:bg-[#2A2E36] hover:border-[#858FA6]"
+            className="inline-flex min-h-11 lg:min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-border-control bg-elevated px-3 text-xs font-medium text-text-primary transition-colors duration-150 ease-out hover:bg-elevated-hover hover:border-border-control-hover"
           >
             <Settings className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>Manage channel connections</span>

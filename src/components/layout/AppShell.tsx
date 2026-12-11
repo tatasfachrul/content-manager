@@ -148,7 +148,7 @@ export function AppShell({ ownerEmail, children }: AppShellProps) {
 
       {mobileOpen ? (
         <div
-          className="lg:hidden fixed inset-0 z-40 flex bg-[#0B0C0E]/80"
+          className="lg:hidden fixed inset-0 z-40 flex bg-scrim"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
               closeMobileDrawer();

@@ -23,7 +23,7 @@ export function Card({
   return (
     <div
       className={[
-        "bg-surface border border-border-subtle",
+        "bg-surface border border-border-subtle shadow-[0_1px_2px_rgba(22,32,50,0.05)]",
         surface === "panel" ? "rounded-[12px]" : "rounded-[10px]",
         interactive
           ? "transition-colors duration-150 ease-out hover:bg-elevated hover:border-border-hover"

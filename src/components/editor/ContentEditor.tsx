@@ -474,7 +474,7 @@ export function ContentEditor({
                     value={tagDraft}
                     onChange={(event) => setTagDraft(event.target.value)}
                     onKeyDown={handleTagKeyDown}
-                    className="min-w-0 flex-1 min-h-11 lg:min-h-10 rounded-[8px] bg-canvas border border-border-control px-3 py-2 text-sm text-text-primary placeholder:text-text-muted transition-colors duration-150 ease-out hover:border-[#858FA6]"
+                    className="min-w-0 flex-1 min-h-11 lg:min-h-10 rounded-[8px] bg-surface border border-border-control px-3 py-2 text-sm text-text-primary placeholder:text-text-muted transition-colors duration-150 ease-out hover:border-border-control-hover"
                   />
                   <Button
                     type="button"

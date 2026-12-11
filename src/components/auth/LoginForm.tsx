@@ -97,19 +97,19 @@ export function LoginForm({ initialError = null }: LoginFormProps) {
   return (
     <section
       aria-labelledby="login-heading"
-      className="w-full rounded-[12px] border border-[var(--border-subtle,#2B2F38)] bg-[var(--bg-surface,#191B1F)] p-6"
+      className="w-full rounded-[12px] border border-border-subtle bg-surface p-6 shadow-[0_1px_2px_rgba(22,32,50,0.05)]"
     >
       <header className="mb-6">
-        <p className="text-[12px] font-medium leading-[1.3] text-[var(--text-muted,#949CAB)]">
+        <p className="text-[12px] font-medium leading-[1.3] text-text-muted">
           Content Studio
         </p>
         <h1
           id="login-heading"
-          className="mt-1.5 text-[24px] font-semibold leading-[1.25] tracking-[-0.02em] text-[var(--text-primary,#F4F5F7)]"
+          className="mt-1.5 text-[24px] font-semibold leading-[1.25] tracking-[-0.02em] text-text-primary"
         >
           Sign in to your workspace
         </h1>
-        <p className="mt-2 text-[14px] leading-[1.6] text-[var(--text-secondary,#A7AEBC)]">
+        <p className="mt-2 text-[14px] leading-[1.6] text-text-secondary">
           Owner access for planning, uploading, and scheduling short-form videos.
         </p>
       </header>
@@ -118,11 +118,11 @@ export function LoginForm({ initialError = null }: LoginFormProps) {
         <div
           role="alert"
           aria-live="assertive"
-          className="mb-5 flex items-start gap-2.5 rounded-[8px] border border-[#5C2329] border-l-[3px] border-l-[#F87171] bg-[var(--status-failed-bg,#331518)] px-3.5 py-3 text-[13px] leading-[1.5] text-[var(--status-failed-fg,#FCA5A5)]"
+          className="mb-5 flex items-start gap-2.5 rounded-[8px] border border-status-failed-border border-l-[3px] border-l-status-failed-icon bg-status-failed-bg px-3.5 py-3 text-[13px] leading-[1.5] text-status-failed-fg"
         >
           <AlertCircle
             aria-hidden="true"
-            className="mt-0.5 h-4 w-4 shrink-0 text-[#F87171]"
+            className="mt-0.5 h-4 w-4 shrink-0 text-status-failed-icon"
             strokeWidth={1.75}
           />
           <p>{errorMessage}</p>
@@ -135,7 +135,7 @@ export function LoginForm({ initialError = null }: LoginFormProps) {
           onClick={handleGoogleSignIn}
           disabled={isBusy}
           aria-busy={isGoogleSubmitting}
-          className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-[8px] border border-[var(--border-control,#687082)] bg-[var(--bg-elevated,#22252B)] px-4 py-2.5 text-[14px] font-medium text-[var(--text-primary,#F4F5F7)] transition-[background-color,border-color,transform] duration-150 ease-out hover:border-[#858FA6] hover:bg-[#2A2E36] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary,#F5A524)] disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-[8px] border border-border-control bg-elevated px-4 py-2.5 text-[14px] font-medium text-text-primary transition-[background-color,border-color,transform] duration-150 ease-out hover:border-border-control-hover hover:bg-elevated-hover active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
         >
           <svg
             width="18"
@@ -167,11 +167,11 @@ export function LoginForm({ initialError = null }: LoginFormProps) {
         </button>
 
         <div className="relative flex items-center py-1" aria-hidden="true">
-          <div className="w-full border-t border-[var(--border-subtle,#2B2F38)]" />
-          <span className="shrink-0 bg-[var(--bg-surface,#191B1F)] px-3 text-[12px] text-[var(--text-muted,#949CAB)]">
+          <div className="w-full border-t border-border-subtle" />
+          <span className="shrink-0 bg-surface px-3 text-[12px] text-text-muted">
             or sign in with email
           </span>
-          <div className="w-full border-t border-[var(--border-subtle,#2B2F38)]" />
+          <div className="w-full border-t border-border-subtle" />
         </div>
       </div>
 
@@ -179,7 +179,7 @@ export function LoginForm({ initialError = null }: LoginFormProps) {
         <div>
           <label
             htmlFor="login-email"
-            className="mb-1.5 block text-[12px] font-medium leading-[1.3] text-[var(--text-secondary,#A7AEBC)]"
+            className="mb-1.5 block text-[12px] font-medium leading-[1.3] text-text-secondary"
           >
             Email address
           </label>
@@ -194,14 +194,14 @@ export function LoginForm({ initialError = null }: LoginFormProps) {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="email@example.com"
-            className="min-h-[44px] w-full rounded-[8px] border border-[var(--border-control,#687082)] bg-[var(--bg-canvas,#111214)] px-3 py-2.5 text-[14px] text-[var(--text-primary,#F4F5F7)] placeholder:text-[var(--text-muted,#949CAB)] transition-[border-color] duration-150 ease-out hover:border-[#848EA3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary,#F5A524)] disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-[44px] w-full rounded-[8px] border border-border-control bg-surface px-3 py-2.5 text-[14px] text-text-primary placeholder:text-text-muted transition-[border-color] duration-150 ease-out hover:border-border-control-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
           />
         </div>
 
         <div>
           <label
             htmlFor="login-password"
-            className="mb-1.5 block text-[12px] font-medium leading-[1.3] text-[var(--text-secondary,#A7AEBC)]"
+            className="mb-1.5 block text-[12px] font-medium leading-[1.3] text-text-secondary"
           >
             Password
           </label>
@@ -215,7 +215,7 @@ export function LoginForm({ initialError = null }: LoginFormProps) {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             placeholder="Enter your password"
-            className="min-h-[44px] w-full rounded-[8px] border border-[var(--border-control,#687082)] bg-[var(--bg-canvas,#111214)] px-3 py-2.5 text-[14px] text-[var(--text-primary,#F4F5F7)] placeholder:text-[var(--text-muted,#949CAB)] transition-[border-color] duration-150 ease-out hover:border-[#848EA3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary,#F5A524)] disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-[44px] w-full rounded-[8px] border border-border-control bg-surface px-3 py-2.5 text-[14px] text-text-primary placeholder:text-text-muted transition-[border-color] duration-150 ease-out hover:border-border-control-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
           />
         </div>
 
@@ -223,7 +223,7 @@ export function LoginForm({ initialError = null }: LoginFormProps) {
           type="submit"
           disabled={isBusy}
           aria-busy={isSubmitting}
-          className="mt-2 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[8px] bg-[var(--accent-primary,#F5A524)] px-4 py-2.5 text-[14px] font-semibold text-[var(--accent-ink,#111214)] transition-[background-color,transform] duration-150 ease-out hover:bg-[var(--accent-hover,#FFB743)] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary,#F5A524)] disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-2 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-[8px] bg-accent px-4 py-2.5 text-[14px] font-semibold text-accent-ink transition-[background-color,transform] duration-150 ease-out hover:bg-accent-hover active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? "Signing in..." : "Sign in"}
         </button>

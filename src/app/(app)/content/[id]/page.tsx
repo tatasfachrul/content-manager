@@ -71,7 +71,7 @@ function EditorSkeleton() {
             </div>
           </div>
           <div className="rounded-[10px] border border-border-subtle bg-surface p-5">
-            <div className="mx-auto aspect-[9/16] w-full max-w-[260px] rounded-[10px] border border-border-subtle bg-[#0B0C0E]" />
+            <div className="mx-auto aspect-[9/16] w-full max-w-[260px] rounded-[10px] border border-border-subtle bg-media-matte" />
           </div>
         </div>
 
@@ -160,7 +160,7 @@ async function ContentEditorLoader({
           </div>
           <Link
             href="/board"
-            className="inline-flex min-h-11 lg:min-h-9 items-center gap-1.5 rounded-[8px] border border-border-control bg-elevated px-3.5 text-sm font-medium text-text-primary transition-colors duration-150 ease-out hover:bg-[#2A2E36]"
+            className="inline-flex min-h-11 lg:min-h-9 items-center gap-1.5 rounded-[8px] border border-border-control bg-elevated px-3.5 text-sm font-medium text-text-primary transition-colors duration-150 ease-out hover:bg-elevated-hover"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             <span>Back to Board</span>

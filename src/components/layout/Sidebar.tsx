@@ -70,11 +70,11 @@ export function StudioMark({ size = 22 }: { size?: number }) {
         width="14"
         height="19"
         rx="3"
-        stroke="#F4F5F7"
+        stroke="var(--text-primary)"
         strokeWidth="1.75"
       />
-      <rect x="8" y="5.5" width="8" height="2" rx="1" fill="#F5A524" />
-      <path d="M10.25 10.5L14.5 13L10.25 15.5V10.5Z" fill="#F4F5F7" />
+      <rect x="8" y="5.5" width="8" height="2" rx="1" fill="var(--accent-primary)" />
+      <path d="M10.25 10.5L14.5 13L10.25 15.5V10.5Z" fill="var(--text-primary)" />
     </svg>
   );
 }
@@ -333,7 +333,7 @@ export function Sidebar({
           aria-label={isCollapsed ? "Sign out" : undefined}
           title={isCollapsed ? "Sign out" : undefined}
           className={[
-            "flex w-full items-center rounded-[8px] border border-border-control bg-elevated text-sm font-medium text-text-primary transition-colors duration-150 ease-out enabled:hover:bg-[#2A2E36] enabled:hover:border-[#858FA6] enabled:active:scale-[0.99] disabled:opacity-50",
+            "flex w-full items-center rounded-[8px] border border-border-control bg-elevated text-sm font-medium text-text-primary transition-colors duration-150 ease-out enabled:hover:bg-elevated-hover enabled:hover:border-border-control-hover enabled:active:scale-[0.99] disabled:opacity-50",
             mobile ? "min-h-11 justify-center gap-2 px-3" : "min-h-10",
             !mobile && isCollapsed ? "justify-center px-0" : !mobile ? "justify-center gap-2 px-3" : "",
           ].join(" ")}

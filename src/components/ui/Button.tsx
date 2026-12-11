@@ -13,11 +13,11 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
     "bg-accent text-accent-ink font-semibold enabled:hover:bg-accent-hover enabled:active:scale-[0.99]",
   secondary:
-    "bg-elevated text-text-primary font-medium border border-border-control enabled:hover:bg-[#2A2E36] enabled:hover:border-[#858FA6] enabled:active:scale-[0.99]",
+    "bg-elevated text-text-primary font-medium border border-border-control enabled:hover:bg-elevated-hover enabled:hover:border-border-control-hover enabled:active:scale-[0.99]",
   ghost:
     "bg-transparent text-text-secondary font-medium enabled:hover:bg-elevated enabled:hover:text-text-primary enabled:active:scale-[0.99]",
   destructive:
-    "bg-status-failed-bg text-status-failed-fg font-medium border border-status-failed-icon enabled:hover:bg-[#431B20] enabled:active:scale-[0.99]",
+    "bg-status-failed-bg text-status-failed-fg font-medium border border-status-failed-icon enabled:hover:bg-status-failed-hover enabled:active:scale-[0.99]",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

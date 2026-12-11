@@ -106,7 +106,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B0C0E]/80"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim"
       onMouseDown={(event) => {
         if (closeOnBackdrop && event.target === event.currentTarget) {
           onClose();
@@ -121,7 +121,7 @@ export function Modal({
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={[
-          "w-full rounded-[12px] bg-surface border border-border-subtle text-text-primary flex flex-col max-h-[90dvh]",
+          "w-full rounded-[12px] bg-surface border border-border-subtle text-text-primary shadow-[0_12px_32px_rgba(22,32,50,0.14)] flex flex-col max-h-[90dvh]",
           maxWidthClassName,
         ].join(" ")}
       >

@@ -84,7 +84,7 @@ export function ContentCard({
 
       <div className="flex flex-wrap items-center gap-1.5">
         {hasVideo ? (
-          <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#1E4B3B] bg-status-published-bg px-2 py-0.5 text-xs font-medium leading-[1.3] text-status-published-fg">
+          <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-status-published-border bg-status-published-bg px-2 py-0.5 text-xs font-medium leading-[1.3] text-status-published-fg">
             <Film
               className="h-3.5 w-3.5 shrink-0 text-status-published-icon"
               strokeWidth={1.75}
@@ -160,7 +160,7 @@ export function ContentCard({
               onStageChange(item.id, nextStage);
             }
           }}
-          className="min-h-11 lg:min-h-8 min-w-[124px] rounded-[8px] border border-border-control bg-canvas px-2.5 py-1 text-xs font-medium text-text-primary transition-colors duration-150 ease-out hover:border-[#858FA6] disabled:opacity-50"
+          className="min-h-11 lg:min-h-8 min-w-[124px] rounded-[8px] border border-border-control bg-surface px-2.5 py-1 text-xs font-medium text-text-primary transition-colors duration-150 ease-out hover:border-border-control-hover disabled:opacity-50"
         >
           {CONTENT_STAGES.map((stageOption) => (
             <option key={stageOption} value={stageOption}>

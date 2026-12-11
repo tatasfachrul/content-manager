@@ -303,7 +303,7 @@ export function KanbanBoard({ initialItems }: KanbanBoardProps) {
             type="button"
             onClick={() => setErrorMessage(null)}
             aria-label="Dismiss error message"
-            className="inline-flex min-h-11 min-w-11 lg:min-h-8 lg:min-w-8 shrink-0 items-center justify-center rounded-[8px] text-status-failed-fg transition-colors duration-150 ease-out hover:bg-[#431B20]"
+            className="inline-flex min-h-11 min-w-11 lg:min-h-8 lg:min-w-8 shrink-0 items-center justify-center rounded-[8px] text-status-failed-fg transition-colors duration-150 ease-out hover:bg-status-failed-hover"
           >
             <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </button>

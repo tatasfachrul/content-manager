@@ -27,12 +27,13 @@ const VARIANT_CLASSES: Record<BadgeVariant, string> = {
   neutral: "bg-elevated text-text-secondary border-border-subtle",
   draft: "bg-elevated text-text-secondary border-border-subtle",
   scheduled:
-    "bg-status-scheduled-bg text-status-scheduled-fg border-[#223C63]",
-  queued: "bg-status-scheduled-bg text-status-scheduled-fg border-[#223C63]",
+    "bg-status-scheduled-bg text-status-scheduled-fg border-status-scheduled-border",
+  queued:
+    "bg-status-scheduled-bg text-status-scheduled-fg border-status-scheduled-border",
   processing:
-    "bg-status-processing-bg text-status-processing-fg border-[#523C14]",
+    "bg-status-processing-bg text-status-processing-fg border-status-processing-border",
   published:
-    "bg-status-published-bg text-status-published-fg border-[#1E4B3B]",
+    "bg-status-published-bg text-status-published-fg border-status-published-border",
   failed:
     "bg-status-failed-bg text-status-failed-fg border-status-failed-border",
 };

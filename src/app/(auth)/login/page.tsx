@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { getOwnerUser } from "@/lib/auth/owner";
@@ -21,20 +22,20 @@ function LoginCardSkeleton() {
     <section
       aria-label="Loading sign-in form"
       aria-busy="true"
-      className="w-full rounded-[12px] border border-[var(--border-subtle,#2B2F38)] bg-[var(--bg-surface,#191B1F)] p-6"
+      className="w-full rounded-[12px] border border-border-subtle bg-surface p-6 shadow-[0_1px_2px_rgba(22,32,50,0.05)]"
     >
-      <div className="h-7 w-48 rounded-[6px] bg-[var(--bg-elevated,#22252B)]" />
-      <div className="mt-3 h-4 w-full rounded-[6px] bg-[var(--bg-elevated,#22252B)]" />
+      <div className="h-7 w-48 rounded-[6px] bg-elevated" />
+      <div className="mt-3 h-4 w-full rounded-[6px] bg-elevated" />
       <div className="mt-6 space-y-4">
         <div className="space-y-2">
-          <div className="h-3.5 w-24 rounded-[4px] bg-[var(--bg-elevated,#22252B)]" />
-          <div className="h-11 w-full rounded-[8px] bg-[var(--bg-elevated,#22252B)]" />
+          <div className="h-3.5 w-24 rounded-[4px] bg-elevated" />
+          <div className="h-11 w-full rounded-[8px] bg-elevated" />
         </div>
         <div className="space-y-2">
-          <div className="h-3.5 w-20 rounded-[4px] bg-[var(--bg-elevated,#22252B)]" />
-          <div className="h-11 w-full rounded-[8px] bg-[var(--bg-elevated,#22252B)]" />
+          <div className="h-3.5 w-20 rounded-[4px] bg-elevated" />
+          <div className="h-11 w-full rounded-[8px] bg-elevated" />
         </div>
-        <div className="h-11 w-full rounded-[8px] bg-[var(--bg-elevated,#22252B)]" />
+        <div className="h-11 w-full rounded-[8px] bg-elevated" />
       </div>
       <p className="sr-only">Loading sign-in form</p>
     </section>
@@ -71,11 +72,26 @@ async function LoginCardLoader({ searchParams }: LoginPageProps) {
 
 export default function LoginPage({ searchParams }: LoginPageProps) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas,#111214)] px-4 py-12 text-[var(--text-primary,#F4F5F7)]">
+    <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-12 text-text-primary">
       <div className="w-full max-w-[400px]">
         <Suspense fallback={<LoginCardSkeleton />}>
           <LoginCardLoader searchParams={searchParams} />
         </Suspense>
+        <footer className="mt-5 flex items-center justify-center gap-4 text-[12px] text-text-muted">
+          <Link
+            href="/privacy"
+            className="transition-colors duration-150 ease-out hover:text-text-primary hover:underline underline-offset-4"
+          >
+            Privacy Policy
+          </Link>
+          <span aria-hidden="true">/</span>
+          <Link
+            href="/terms"
+            className="transition-colors duration-150 ease-out hover:text-text-primary hover:underline underline-offset-4"
+          >
+            Terms of Service
+          </Link>
+        </footer>
       </div>
     </main>
   );
