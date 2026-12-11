@@ -19,11 +19,13 @@ export interface SupabaseEnv {
 
 export function getSupabaseEnv(): SupabaseEnv {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  const anonKey =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
 
   assertRequiredVars([
     ['NEXT_PUBLIC_SUPABASE_URL', url],
-    ['NEXT_PUBLIC_SUPABASE_ANON_KEY', anonKey],
+    ['NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (or NEXT_PUBLIC_SUPABASE_ANON_KEY)', anonKey],
   ]);
 
   return {
@@ -39,11 +41,13 @@ export interface SupabaseAdminEnv {
 
 export function getSupabaseAdminEnv(): SupabaseAdminEnv {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const serviceRoleKey =
+    process.env.SUPABASE_SECRET_KEY?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
 
   assertRequiredVars([
     ['NEXT_PUBLIC_SUPABASE_URL', url],
-    ['SUPABASE_SERVICE_ROLE_KEY', serviceRoleKey],
+    ['SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY)', serviceRoleKey],
   ]);
 
   return {
