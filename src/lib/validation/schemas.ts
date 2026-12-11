@@ -217,6 +217,11 @@ export const linkExternalPostSchema = z.object({
   contentItemId: z.uuid().nullable(),
 });
 
+export const resolveAccountSwitchSchema = z.object({
+  platform: z.enum(SOCIAL_PLATFORMS),
+  action: z.enum(['clear_and_sync', 'keep']),
+});
+
 export type PresignUploadInput = z.infer<typeof presignUploadSchema>;
 export type PresignViewInput = z.infer<typeof presignViewSchema>;
 export type CreateContentInput = z.infer<typeof createContentSchema>;
@@ -226,3 +231,4 @@ export type ContentListQuery = z.infer<typeof contentListQuerySchema>;
 export type ChannelContentQuery = z.infer<typeof channelContentQuerySchema>;
 export type SyncChannelContentInput = z.infer<typeof syncChannelContentSchema>;
 export type LinkExternalPostInput = z.infer<typeof linkExternalPostSchema>;
+export type ResolveAccountSwitchInput = z.infer<typeof resolveAccountSwitchSchema>;

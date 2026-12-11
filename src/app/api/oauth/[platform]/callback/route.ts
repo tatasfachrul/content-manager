@@ -1,11 +1,18 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { upsertAccountTokens } from "@/lib/accounts/store";
+import {
+  getPublicAccount,
+  upsertAccountTokens,
+} from "@/lib/accounts/store";
 import { requireOwnerOrResponse } from "@/lib/auth/owner";
 import { getAppUrl } from "@/lib/env";
 import { getPublisher } from "@/lib/publishers";
 import { createClient } from "@/lib/supabase/server";
-import { SOCIAL_PLATFORMS, type SocialPlatform } from "@/types/content";
+import {
+  SOCIAL_PLATFORMS,
+  type PendingAccountSwitch,
+  type SocialPlatform,
+} from "@/types/content";
 
 interface StoredOAuthState {
   state: string;
@@ -120,7 +127,7 @@ function clearOAuthStateCookie(
 function redirectToSettings(
   baseUrl: string,
   params: {
-    status: "connected" | "error";
+    status: "connected" | "account_changed" | "error";
     platform?: SocialPlatform;
     message?: string;
   },
@@ -249,6 +256,47 @@ export async function GET(
     });
 
     const supabase = await createClient();
+    const previousAccount = await getPublicAccount(
+      supabase,
+      auth.user.id,
+      platform,
+    );
+
+    const nextMetadata: Record<string, unknown> = {
+      ...(bundle.metadata ?? {}),
+    };
+    delete nextMetadata.pendingAccountSwitch;
+
+    let accountChangedWithCache = false;
+    const prevExtId = previousAccount?.external_account_id?.trim() || null;
+    const newExtId = bundle.externalAccountId?.trim() || null;
+
+    if (prevExtId && newExtId && prevExtId !== newExtId) {
+      const { count, error: countError } = await supabase
+        .from("external_channel_posts")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", auth.user.id)
+        .eq("platform", platform)
+        .or(
+          `external_account_id.is.null,external_account_id.neq.${newExtId}`,
+        );
+
+      if (!countError && typeof count === "number" && count > 0) {
+        accountChangedWithCache = true;
+        const pendingSwitch: PendingAccountSwitch = {
+          previousAccountId: prevExtId,
+          previousAccountName: previousAccount?.account_name ?? null,
+          previousAccountHandle: previousAccount?.account_handle ?? null,
+          newAccountId: newExtId,
+          newAccountName: bundle.accountName ?? null,
+          newAccountHandle: bundle.accountHandle ?? null,
+          cachedPostCount: count,
+          detectedAt: new Date().toISOString(),
+        };
+        nextMetadata.pendingAccountSwitch = pendingSwitch;
+      }
+    }
+
     await upsertAccountTokens(supabase, {
       userId: auth.user.id,
       platform,
@@ -260,11 +308,11 @@ export async function GET(
       tokenExpiresAt: bundle.expiresAt ?? null,
       scopes: bundle.scopes ?? [],
       status: "connected",
-      metadata: bundle.metadata ?? {},
+      metadata: nextMetadata,
     });
 
     return redirectToSettings(baseUrl, {
-      status: "connected",
+      status: accountChangedWithCache ? "account_changed" : "connected",
       platform,
     });
   } catch (error) {

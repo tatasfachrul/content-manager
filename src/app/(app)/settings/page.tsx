@@ -216,7 +216,7 @@ async function SettingsContent({
         </p>
       </header>
 
-      {oauthStatus === "connected" ? (
+      {oauthStatus === "connected" || oauthStatus === "account_changed" ? (
         <div
           role="status"
           className="flex flex-col items-start justify-between gap-3 rounded-[12px] border border-status-published-border border-l-[3px] border-l-status-published-icon bg-status-published-bg px-4 py-3.5 sm:flex-row sm:items-center"
@@ -229,11 +229,14 @@ async function SettingsContent({
             />
             <div className="flex flex-col gap-0.5">
               <p className="text-sm font-semibold text-status-published-fg">
-                {platformLabel} connected
+                {oauthStatus === "account_changed"
+                  ? `Different ${platformLabel} account connected`
+                  : `${platformLabel} connected`}
               </p>
               <p className="text-xs leading-[1.5] text-status-published-fg">
-                Encrypted OAuth tokens were saved and this channel is ready for
-                immediate and scheduled publishing.
+                {oauthStatus === "account_changed"
+                  ? "Confirm whether to remove cached posts from the previous account in this app's database."
+                  : "Encrypted OAuth tokens were saved and this channel is ready for immediate and scheduled publishing."}
               </p>
             </div>
           </div>
@@ -330,6 +333,9 @@ async function SettingsContent({
               initialAccount={account}
               callbackPath={callbackPath}
               renderedAtMs={renderedAtMs}
+              autoOpenSwitchModal={
+                oauthStatus === "account_changed" && oauthPlatform === platform
+              }
             />
           );
         })}

@@ -148,6 +148,7 @@ export interface ExternalChannelPost {
   id: string;
   user_id: string;
   platform: SocialPlatform;
+  external_account_id?: string | null;
   external_post_id: string;
   linked_platform_post_id: string | null;
   title: string | null;
@@ -216,6 +217,17 @@ export interface MergedChannelItem {
   breakdown: ChannelPlatformBreakdown[];
 }
 
+export interface PendingAccountSwitch {
+  previousAccountId: string;
+  previousAccountName: string | null;
+  previousAccountHandle: string | null;
+  newAccountId: string;
+  newAccountName: string | null;
+  newAccountHandle: string | null;
+  cachedPostCount: number;
+  detectedAt: string;
+}
+
 export interface ChannelSyncOverview {
   platform: SocialPlatform;
   configured: boolean;
@@ -225,6 +237,7 @@ export interface ChannelSyncOverview {
   lastSyncedAt: string | null;
   lastSyncError: string | null;
   scopeWarning: string | null;
+  pendingAccountSwitch?: PendingAccountSwitch | null;
 }
 
 export interface ChannelContentSummary {

@@ -28,6 +28,7 @@ import {
   PlatformBadge,
   PlatformMark,
 } from "@/components/layout/PlatformBadge";
+import { AccountSwitchModal } from "@/components/settings/AccountSwitchModal";
 import {
   ChannelContentFilters,
   EMPTY_CHANNEL_HUB_FILTERS,
@@ -39,6 +40,7 @@ import type {
   ChannelContentResponse,
   ChannelContentStatus,
   MergedChannelItem,
+  PendingAccountSwitch,
   PlatformSyncResult,
   SocialPlatform,
 } from "@/types/content";
@@ -166,6 +168,10 @@ export function ChannelContentHub({
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [syncWarnings, setSyncWarnings] = useState<string[]>([]);
   const [linkingItem, setLinkingItem] = useState<MergedChannelItem | null>(null);
+  const [activeSwitchPrompt, setActiveSwitchPrompt] = useState<{
+    platform: SocialPlatform;
+    pendingSwitch: PendingAccountSwitch;
+  } | null>(null);
 
   const filtersRef = useRef<ChannelHubFiltersState>(EMPTY_CHANNEL_HUB_FILTERS);
   const searchRef = useRef<string>("");
@@ -385,6 +391,13 @@ export function ChannelContentHub({
     ])
   );
 
+  const pendingSwitches = data.channels
+    .filter((c) => c.pendingAccountSwitch)
+    .map((c) => ({
+      platform: c.platform,
+      pendingSwitch: c.pendingAccountSwitch as PendingAccountSwitch,
+    }));
+
   const filtersActive = hasActiveChannelFilters({
     ...filters,
     search: searchInput,
@@ -562,6 +575,43 @@ export function ChannelContentHub({
                   aria-hidden="true"
                 />
                 <span>{warning}</span>
+              </div>
+            ))}
+          </div>
+        ) : null}
+
+        {pendingSwitches.length > 0 ? (
+          <div className="flex flex-col gap-2">
+            {pendingSwitches.map(({ platform, pendingSwitch }) => (
+              <div
+                key={platform}
+                role="status"
+                className="flex flex-col gap-2 rounded-[8px] border border-status-processing-border border-l-[3px] border-l-status-processing-icon bg-status-processing-bg px-3.5 py-2.5 text-xs leading-[1.5] text-status-processing-fg sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex items-start gap-2">
+                  <AlertTriangle
+                    className="mt-0.5 h-4 w-4 shrink-0 text-status-processing-icon"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    Different {PLATFORM_META[platform].name} account connected (
+                    {pendingSwitch.cachedPostCount} cached native{" "}
+                    {pendingSwitch.cachedPostCount === 1 ? "post" : "posts"}{" "}
+                    from previous account). Review whether to remove old DB
+                    cache.
+                  </span>
+                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    setActiveSwitchPrompt({ platform, pendingSwitch })
+                  }
+                  className="shrink-0 self-start sm:self-center"
+                >
+                  Review switch
+                </Button>
               </div>
             ))}
           </div>
@@ -1289,6 +1339,21 @@ export function ChannelContentHub({
           })
         }
       />
+
+      {activeSwitchPrompt ? (
+        <AccountSwitchModal
+          open
+          platform={activeSwitchPrompt.platform}
+          pendingSwitch={activeSwitchPrompt.pendingSwitch}
+          onClose={() => setActiveSwitchPrompt(null)}
+          onResolved={() =>
+            void fetchContent({
+              ...filtersRef.current,
+              search: searchRef.current,
+            })
+          }
+        />
+      ) : null}
     </div>
   );
 }

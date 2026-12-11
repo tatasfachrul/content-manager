@@ -5,6 +5,7 @@ import {
   listAccountSyncStates,
   listPublicAccounts,
 } from '@/lib/accounts/store';
+import { parsePendingAccountSwitch } from '@/lib/accounts/switch';
 import { getPlatformEnvStatus } from '@/lib/env';
 import {
   SOCIAL_PLATFORMS,
@@ -497,6 +498,7 @@ export async function getMergedChannelContent(params: {
       lastSyncedAt: syncState?.lastSyncedAt ?? null,
       lastSyncError: syncState?.lastSyncError ?? null,
       scopeWarning: getScopeWarning(platform, account),
+      pendingAccountSwitch: parsePendingAccountSwitch(account?.metadata),
     };
   });
 

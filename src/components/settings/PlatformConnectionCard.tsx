@@ -17,10 +17,12 @@ import {
   PLATFORM_META,
   PlatformBadge,
 } from "@/components/layout/PlatformBadge";
+import { AccountSwitchModal } from "@/components/settings/AccountSwitchModal";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Modal } from "@/components/ui/Modal";
+import { parsePendingAccountSwitch } from "@/lib/accounts/switch";
 import type { SocialAccountPublic, SocialPlatform } from "@/types/content";
 
 export interface PlatformConnectionCardProps {
@@ -30,6 +32,7 @@ export interface PlatformConnectionCardProps {
   initialAccount: SocialAccountPublic | null;
   callbackPath: string;
   renderedAtMs: number;
+  autoOpenSwitchModal?: boolean;
 }
 
 interface ChannelSpec {
@@ -118,6 +121,7 @@ export function PlatformConnectionCard({
   initialAccount,
   callbackPath,
   renderedAtMs,
+  autoOpenSwitchModal = false,
 }: PlatformConnectionCardProps) {
   const router = useRouter();
   const mounted = useSyncExternalStore(
@@ -133,6 +137,7 @@ export function PlatformConnectionCard({
   const [disconnectModalOpen, setDisconnectModalOpen] = useState(false);
   const [isDisconnecting, setIsDisconnecting] = useState(false);
   const [disconnectError, setDisconnectError] = useState<string | null>(null);
+  const [switchModalOpen, setSwitchModalOpen] = useState(autoOpenSwitchModal);
 
   const baseUpdatedAt = initialAccount?.updated_at ?? null;
   const account =
@@ -174,6 +179,7 @@ export function PlatformConnectionCard({
   const scopesCount = Array.isArray(account?.scopes)
     ? account.scopes.length
     : 0;
+  const pendingSwitch = parsePendingAccountSwitch(account?.metadata);
   const scopeHint =
     hasActiveRecord && account
       ? platform === "instagram" &&
@@ -432,6 +438,29 @@ export function PlatformConnectionCard({
                   {scopeHint}
                 </p>
               ) : null}
+
+              {pendingSwitch ? (
+                <div
+                  role="status"
+                  className="flex flex-col gap-2 rounded-[8px] border border-status-processing-border border-l-[3px] border-l-status-processing-icon bg-status-processing-bg px-3.5 py-2.5 text-xs leading-[1.5] text-status-processing-fg"
+                >
+                  <span>
+                    Different {meta.name} account connected (
+                    {pendingSwitch.cachedPostCount} cached native{" "}
+                    {pendingSwitch.cachedPostCount === 1 ? "post" : "posts"}{" "}
+                    from previous account).
+                  </span>
+                  <div>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setSwitchModalOpen(true)}
+                    >
+                      Review account switch
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
             </div>
           ) : (
             <div className="flex flex-col gap-2.5 rounded-[8px] border border-border-subtle bg-canvas p-3.5">
@@ -557,6 +586,18 @@ export function PlatformConnectionCard({
           ) : null}
         </div>
       </Modal>
+      {pendingSwitch ? (
+        <AccountSwitchModal
+          open={switchModalOpen}
+          platform={platform}
+          pendingSwitch={pendingSwitch}
+          onClose={() => setSwitchModalOpen(false)}
+          onResolved={() => {
+            setLocalOverride(null);
+            router.refresh();
+          }}
+        />
+      ) : null}
     </>
   );
 }

@@ -222,3 +222,7 @@ Track progress using `- [ ]` (pending), `- [/]` (in progress), and `- [x]` (done
 - **Checks:** `npx tsc --noEmit`, `npm run lint`, `npm run build`.
 - **Done when:** All checks pass with zero errors.
 - **Staged Rollout Note:** **YouTube Shorts integration prioritized and hardened first** (pagination up to 200 uploads, `playlistNotFound` empty-channel handling, `Private`/`Unlisted` visibility labels, per-channel `Sync YT`). Instagram, Facebook, and TikTok connectors are implemented and ready to activate next.
+
+### [x] T5.7 Account-Switch Detection & DB-Only Cleanup Confirmation
+- **Files:** `supabase/migrations/0003_external_post_account_id.sql`, `src/lib/accounts/switch.ts`, `src/lib/accounts/store.ts`, `src/app/api/oauth/[platform]/callback/route.ts`, `src/app/api/channel-content/resolve-switch/route.ts`, `src/components/settings/AccountSwitchModal.tsx`, `src/components/settings/PlatformConnectionCard.tsx`, `src/app/(app)/settings/page.tsx`, `src/components/content-hub/ChannelContentHub.tsx`
+- **Done when:** Switching to a different account on the same platform prompts the user to confirm DB-only cleanup of stale cached posts without touching live platform posts.

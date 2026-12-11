@@ -38,8 +38,9 @@ A personal, single-user cloud web application to plan, track, and auto-publish s
 │   └── TASKS.md                       # Phased engineering task tracker
 ├── supabase/
 │   └── migrations/
-│       ├── 0001_initial_schema.sql       # Tables, indexes, RLS policies, atomic claim RPC
-│       └── 0002_channel_content_sync.sql # Channel sync cache, metrics timestamps, RLS
+│       ├── 0001_initial_schema.sql         # Tables, indexes, RLS policies, atomic claim RPC
+│       ├── 0002_channel_content_sync.sql   # Channel sync cache, metrics timestamps, RLS
+│       └── 0003_external_post_account_id.sql # Account ID tagging for safe switch cleanup
 ├── src/
 │   ├── app/
 │   │   ├── (auth)/login/                 # Owner-locked sign-in
@@ -83,7 +84,7 @@ Fill in `TOKEN_ENCRYPTION_KEY`, Supabase credentials, and Cloudflare R2 credenti
 
 1. Create a Supabase project and enable **Email** auth in Authentication → Providers.
 2. Create your owner account in Supabase Auth (disable public signups in Supabase Auth settings so only your account can sign in).
-3. Apply `supabase/migrations/0001_initial_schema.sql` and `supabase/migrations/0002_channel_content_sync.sql` via Supabase SQL Editor or `supabase db push`.
+3. Apply `supabase/migrations/0001_initial_schema.sql`, `supabase/migrations/0002_channel_content_sync.sql`, and `supabase/migrations/0003_external_post_account_id.sql` via Supabase SQL Editor or `supabase db push`.
 
 ### 3. Cloudflare R2 Setup & CORS Policy
 

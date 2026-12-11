@@ -346,3 +346,29 @@ export async function updateAccountSyncState(
     );
   }
 }
+
+export async function clearPendingAccountSwitch(
+  supabase: SupabaseClient,
+  userId: string,
+  platform: SocialPlatform
+): Promise<void> {
+  const existing = await getPublicAccount(supabase, userId, platform);
+  if (!existing) {
+    return;
+  }
+
+  const nextMetadata = { ...existing.metadata };
+  delete nextMetadata.pendingAccountSwitch;
+
+  const { error } = await supabase
+    .from('social_accounts')
+    .update({ metadata: nextMetadata })
+    .eq('user_id', userId)
+    .eq('platform', platform);
+
+  if (error) {
+    throw new Error(
+      `Failed to clear pending account switch for ${platform}: ${error.message}`
+    );
+  }
+}

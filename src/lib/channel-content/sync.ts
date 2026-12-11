@@ -259,6 +259,7 @@ export async function syncConnectedChannels(params: {
         upsertRows.push({
           user_id: userId,
           platform: targetPlatform,
+          external_account_id: freshAccount.external_account_id ?? null,
           external_post_id: remote.externalPostId,
           linked_platform_post_id: matched ? matched.id : null,
           title: remote.title,
