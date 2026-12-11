@@ -31,7 +31,7 @@ export function LoginForm({ initialError = null }: LoginFormProps) {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=/board`,
+          redirectTo: `${window.location.origin}/auth/callback`,
         },
       });
 

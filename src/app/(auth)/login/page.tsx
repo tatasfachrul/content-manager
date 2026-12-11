@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { getOwnerUser } from "@/lib/auth/owner";
 
 export const metadata: Metadata = {
   title: "Sign In | Content Studio",
@@ -48,6 +50,18 @@ const LOGIN_ERROR_MESSAGES: Record<string, string> = {
 };
 
 async function LoginCardLoader({ searchParams }: LoginPageProps) {
+  let isAuthenticated = false;
+  try {
+    const user = await getOwnerUser();
+    isAuthenticated = Boolean(user);
+  } catch {
+    // Render login form if Supabase env is not configured
+  }
+
+  if (isAuthenticated) {
+    redirect("/board");
+  }
+
   const params = await searchParams;
   const rawError = Array.isArray(params.error) ? params.error[0] : params.error;
   const initialError = rawError ? (LOGIN_ERROR_MESSAGES[rawError] ?? null) : null;

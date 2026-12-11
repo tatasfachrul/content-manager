@@ -1,5 +1,6 @@
+import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getSupabaseEnv } from "@/lib/env";
 
 function resolveRedirectOrigin(request: NextRequest): string {
   const origin = request.nextUrl.origin;
@@ -61,10 +62,30 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const supabase = await createClient();
+    const { url, anonKey } = getSupabaseEnv();
+    const cookiesToApply: Array<{
+      name: string;
+      value: string;
+      options?: Parameters<NextResponse["cookies"]["set"]>[2];
+    }> = [];
+
+    const supabase = createServerClient(url, anonKey, {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach((cookie) => {
+            cookiesToApply.push(cookie);
+          });
+        },
+      },
+    });
+
     const { error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (error) {
+      console.error("[auth/callback] exchangeCodeForSession failed:", error.message);
       const message = error.message.toLowerCase();
       const mapped =
         message.includes("signups not allowed") || message.includes("signup")
@@ -73,8 +94,16 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(`${origin}/login?error=${mapped}`);
     }
 
-    return NextResponse.redirect(`${origin}${nextPath}`);
-  } catch {
+    const response = NextResponse.redirect(`${origin}${nextPath}`);
+    cookiesToApply.forEach(({ name, value, options }) => {
+      response.cookies.set(name, value, options);
+    });
+    return response;
+  } catch (err) {
+    console.error(
+      "[auth/callback] unexpected error:",
+      err instanceof Error ? err.message : "unknown"
+    );
     return NextResponse.redirect(`${origin}/login?error=oauth_failed`);
   }
 }
