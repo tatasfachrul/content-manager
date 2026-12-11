@@ -117,7 +117,7 @@ Track progress using `- [ ]` (pending), `- [/]` (in progress), and `- [x]` (done
 
 ## Phase 3 — Platform OAuth & Publisher Adapters
 
-### T3.1 Token Encryption & Social Account Store
+### [x] T3.1 Token Encryption & Social Account Store
 - **Files:** `src/lib/crypto/tokens.ts`, `src/lib/accounts/store.ts`, `src/app/api/accounts/route.ts`, `src/app/api/accounts/[platform]/route.ts`
 - **Scope:**
   - Implement `encryptToken(plaintext)` and `decryptToken(ciphertext)` using Node `crypto` `aes-256-gcm` with 12-byte random IV and 16-byte auth tag.
@@ -126,14 +126,14 @@ Track progress using `- [ ]` (pending), `- [/]` (in progress), and `- [x]` (done
   - `DELETE /api/accounts/[platform]` clears tokens and sets status to `disconnected`.
 - **Done when:** Unit test or verification script confirms encrypt/decrypt round-trip and tamper detection; API never leaks secrets.
 
-### T3.2 Unified `PlatformPublisher` Interface & Registry
+### [x] T3.2 Unified `PlatformPublisher` Interface & Registry
 - **Files:** `src/lib/publishers/types.ts`, `src/lib/publishers/index.ts`
 - **Scope:**
   - Define `PlatformPublisher` contract: `platform`, `isConfigured()`, `missingEnvVars()`, `getAuthUrl(state, codeChallenge?)`, `exchangeCode(code, codeVerifier?)`, `refreshToken(refreshToken)`, `startPublish(ctx)`, `pollStatus(ctx)`.
   - Implement orchestrator helpers: `publishPlatformPost(platformPostId, executionId)` and `pollProcessingPosts(executionId)` with token auto-refresh, status transitions, and `publish_logs` recording.
 - **Done when:** Orchestrator cleanly dispatches to any registered adapter and handles unconfigured/disconnected errors uniformly.
 
-### T3.3 OAuth Start & Callback Routes + `/settings` UI
+### [x] T3.3 OAuth Start & Callback Routes + `/settings` UI
 - **Files:** `src/app/api/oauth/[platform]/start/route.ts`, `src/app/api/oauth/[platform]/callback/route.ts`, `src/app/(app)/settings/page.tsx`, `src/components/settings/PlatformConnectionCard.tsx`
 - **Scope:**
   - Generate cryptographically random `state` (and PKCE `code_verifier` for TikTok), store in short-lived `HttpOnly` cookie, redirect to provider authorization URL.
@@ -141,7 +141,7 @@ Track progress using `- [ ]` (pending), `- [/]` (in progress), and `- [x]` (done
   - Build `/settings` cards showing config checklist, connect/reconnect/disconnect actions, account handle, and token expiry warning.
 - **Done when:** Unconfigured platforms show exact missing env vars; configured platforms complete OAuth start/callback safely.
 
-### T3.4 Platform Publisher Adapters (4 Platforms)
+### [x] T3.4 Platform Publisher Adapters (4 Platforms)
 - **Files:**
   - `src/lib/publishers/instagram.ts` — Meta Graph API Reels container (`POST /{ig-user-id}/media` with `media_type=REELS` and short-lived R2 presigned `GET` URL) → `pollStatus` (`status_code=FINISHED`) → `POST /{ig-user-id}/media_publish` → fetch `permalink`.
   - `src/lib/publishers/facebook.ts` — Meta Graph API Facebook Reels (`POST /{page-id}/video_reels` `upload_phase=start` → `rupload.facebook.com` upload with `file_url` R2 presigned `GET` → `upload_phase=finish` with `video_state=PUBLISHED`) → `pollStatus`.
