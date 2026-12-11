@@ -4,6 +4,9 @@ import { getPlatformEnv, getPlatformEnvStatus } from '@/lib/env';
 import { createPresignedViewUrl } from '@/lib/r2/client';
 import type { InstagramOptions } from '@/types/content';
 import type {
+  ChannelPostItem,
+  ListChannelPostsContext,
+  ListChannelPostsResult,
   OAuthTokenBundle,
   PlatformPublisher,
   PollContext,
@@ -17,12 +20,18 @@ const OAUTH_DIALOG_URL = 'https://www.facebook.com/v22.0/dialog/oauth';
 const PRESIGNED_VIDEO_EXPIRES_SECONDS = 3600;
 const DEFAULT_LONG_LIVED_TOKEN_DAYS = 60;
 
-const INSTAGRAM_SCOPES = [
-  'instagram_basic',
-  'instagram_content_publish',
-  'pages_show_list',
-  'pages_read_engagement',
-] as const;
+function getInstagramScopes(): string[] {
+  const scopes = [
+    'instagram_basic',
+    'instagram_content_publish',
+    'pages_show_list',
+    'pages_read_engagement',
+  ];
+  if (process.env.META_ENABLE_IG_INSIGHTS === 'true') {
+    scopes.push('instagram_manage_insights');
+  }
+  return scopes;
+}
 
 const META_RATE_LIMIT_CODES = new Set([4, 17, 32, 613, 80001, 80004, 80007]);
 
@@ -77,6 +86,52 @@ interface MetaMediaPublishResponse extends MetaGraphErrorPayload {
 interface MetaMediaPermalinkResponse extends MetaGraphErrorPayload {
   id?: string;
   permalink?: string;
+}
+
+interface MetaIgMediaItem {
+  id?: string;
+  caption?: string;
+  media_type?: string;
+  media_product_type?: string;
+  permalink?: string;
+  thumbnail_url?: string;
+  media_url?: string;
+  timestamp?: string;
+  like_count?: number;
+  comments_count?: number;
+}
+
+interface MetaIgMediaListResponse extends MetaGraphErrorPayload {
+  data?: MetaIgMediaItem[];
+}
+
+interface MetaIgInsightItem {
+  name?: string;
+  values?: Array<{ value?: number }>;
+}
+
+interface MetaIgInsightsResponse extends MetaGraphErrorPayload {
+  data?: MetaIgInsightItem[];
+}
+
+function mapInstagramMediaType(
+  mediaType?: string,
+  productType?: string
+): string {
+  const normalizedProduct = productType?.trim().toUpperCase();
+  if (normalizedProduct === 'REELS') return 'reel';
+  const normalizedType = mediaType?.trim().toUpperCase();
+  if (normalizedType === 'VIDEO') return 'video';
+  if (normalizedType === 'CAROUSEL_ALBUM') return 'carousel';
+  if (normalizedType === 'IMAGE') return 'image';
+  return 'reel';
+}
+
+function toNonNegativeCount(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    return null;
+  }
+  return Math.floor(value);
 }
 
 function sanitizeText(raw: string): string {
@@ -304,7 +359,7 @@ export const instagramPublisher: PlatformPublisher = {
     url.searchParams.set('client_id', clientId);
     url.searchParams.set('redirect_uri', params.redirectUri);
     url.searchParams.set('response_type', 'code');
-    url.searchParams.set('scope', INSTAGRAM_SCOPES.join(','));
+    url.searchParams.set('scope', getInstagramScopes().join(','));
     url.searchParams.set('state', params.state);
     return url.toString();
   },
@@ -350,7 +405,7 @@ export const instagramPublisher: PlatformPublisher = {
       accessToken: longLived.accessToken,
       refreshToken: longLived.accessToken,
       expiresAt: longLived.expiresAt,
-      scopes: [...INSTAGRAM_SCOPES],
+      scopes: getInstagramScopes(),
       externalAccountId: linked.igUserId,
       accountName: linked.accountName,
       accountHandle: linked.accountHandle,
@@ -380,7 +435,7 @@ export const instagramPublisher: PlatformPublisher = {
       accessToken: longLived.accessToken,
       refreshToken: longLived.accessToken,
       expiresAt: longLived.expiresAt,
-      scopes: [...INSTAGRAM_SCOPES],
+      scopes: getInstagramScopes(),
       externalAccountId: linked.igUserId,
       accountName: linked.accountName,
       accountHandle: linked.accountHandle,
@@ -643,5 +698,149 @@ export const instagramPublisher: PlatformPublisher = {
         statusCode: statusCode || 'IN_PROGRESS',
       },
     };
+  },
+
+  async listChannelPosts(
+    ctx: ListChannelPostsContext
+  ): Promise<ListChannelPostsResult> {
+    const igUserId = ctx.account.external_account_id?.trim();
+    const accessToken = ctx.account.access_token?.trim();
+
+    if (!igUserId || !accessToken) {
+      throw new Error(
+        'Connected Instagram account credentials are incomplete. Reconnect Instagram in Settings.'
+      );
+    }
+
+    const limit = Math.max(1, Math.min(ctx.maxResults ?? 50, 50));
+    const mediaUrl = new URL(
+      `${GRAPH_API_BASE}/${encodeURIComponent(igUserId)}/media`
+    );
+    mediaUrl.searchParams.set(
+      'fields',
+      'id,caption,media_type,media_product_type,permalink,thumbnail_url,media_url,timestamp,like_count,comments_count'
+    );
+    mediaUrl.searchParams.set('limit', String(limit));
+
+    const response = await fetch(mediaUrl.toString(), {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+    const payload = await parseJsonSafe<MetaIgMediaListResponse>(response);
+
+    if (!response.ok || payload?.error) {
+      throw new Error(
+        formatMetaError(
+          response.status,
+          payload,
+          'Failed to list Instagram channel media'
+        )
+      );
+    }
+
+    const items = Array.isArray(payload?.data) ? payload.data : [];
+    const hasInsightsScope =
+      Array.isArray(ctx.account.scopes) &&
+      ctx.account.scopes.includes('instagram_manage_insights');
+    const warnings: string[] = [];
+
+    if (!hasInsightsScope) {
+      warnings.push(
+        'Instagram views and shares require instagram_manage_insights. Set META_ENABLE_IG_INSIGHTS=true and reconnect Instagram in Connections.'
+      );
+    }
+
+    const insightsById = new Map<
+      string,
+      { views: number | null; shares: number | null }
+    >();
+
+    if (hasInsightsScope && items.length > 0) {
+      const targetItems = items
+        .map((item) => item.id?.trim())
+        .filter((id): id is string => Boolean(id))
+        .slice(0, 25);
+
+      const BATCH_SIZE = 5;
+      for (let idx = 0; idx < targetItems.length; idx += BATCH_SIZE) {
+        const batch = targetItems.slice(idx, idx + BATCH_SIZE);
+        await Promise.all(
+          batch.map(async (mediaId) => {
+            try {
+              const insightUrl = new URL(
+                `${GRAPH_API_BASE}/${encodeURIComponent(mediaId)}/insights`
+              );
+              insightUrl.searchParams.set('metric', 'views,shares');
+
+              const insightResp = await fetch(insightUrl.toString(), {
+                method: 'GET',
+                headers: {
+                  Accept: 'application/json',
+                  Authorization: `Bearer ${accessToken}`,
+                },
+              });
+              const insightData =
+                await parseJsonSafe<MetaIgInsightsResponse>(insightResp);
+              if (!insightResp.ok || insightData?.error) {
+                return;
+              }
+              let views: number | null = null;
+              let shares: number | null = null;
+              for (const metric of insightData?.data ?? []) {
+                const val = toNonNegativeCount(metric.values?.[0]?.value);
+                if (metric.name === 'views') views = val;
+                if (metric.name === 'shares') shares = val;
+              }
+              insightsById.set(mediaId, { views, shares });
+            } catch {
+              // Best-effort insights fetch per media item.
+            }
+          })
+        );
+      }
+    }
+
+    const posts: ChannelPostItem[] = [];
+    for (const item of items) {
+      const id = item.id?.trim();
+      if (!id) continue;
+
+      const caption = item.caption?.trim() || null;
+      const firstLine = caption
+        ? caption.split(/\r?\n/)[0]?.trim().slice(0, 120) || null
+        : null;
+      const insights = insightsById.get(id);
+
+      posts.push({
+        externalPostId: id,
+        title: firstLine,
+        caption,
+        mediaType: mapInstagramMediaType(
+          item.media_type,
+          item.media_product_type
+        ),
+        status: 'published',
+        publishedUrl: item.permalink?.trim() || null,
+        thumbnailUrl:
+          item.thumbnail_url?.trim() ||
+          (item.media_type === 'IMAGE' ? item.media_url?.trim() || null : null),
+        durationSec: null,
+        publishedAt: item.timestamp?.trim() || null,
+        scheduledAt: null,
+        views: insights?.views ?? null,
+        likes: toNonNegativeCount(item.like_count),
+        comments: toNonNegativeCount(item.comments_count),
+        shares: insights?.shares ?? null,
+        rawMetadata: {
+          mediaType: item.media_type ?? null,
+          mediaProductType: item.media_product_type ?? null,
+        },
+      });
+    }
+
+    return { posts, warnings };
   },
 };

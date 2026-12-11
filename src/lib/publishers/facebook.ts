@@ -4,6 +4,9 @@ import { getPlatformEnv, getPlatformEnvStatus } from '@/lib/env';
 import { createPresignedViewUrl } from '@/lib/r2/client';
 import type { FacebookOptions } from '@/types/content';
 import type {
+  ChannelPostItem,
+  ListChannelPostsContext,
+  ListChannelPostsResult,
   OAuthTokenBundle,
   PlatformPublisher,
   PollContext,
@@ -95,6 +98,61 @@ interface FacebookReelStatusResponse extends MetaGraphErrorPayload {
     processing_phase?: FacebookPhaseStatus;
     publishing_phase?: FacebookPhaseStatus;
   };
+}
+
+interface FacebookVideoItem {
+  id?: string;
+  title?: string;
+  description?: string;
+  permalink_url?: string;
+  created_time?: string;
+  length?: number;
+  views?: number;
+  scheduled_publish_time?: number | string;
+  likes?: {
+    summary?: {
+      total_count?: number;
+    };
+  };
+  comments?: {
+    summary?: {
+      total_count?: number;
+    };
+  };
+  thumbnails?: {
+    data?: Array<{ uri?: string }>;
+  };
+  status?: {
+    video_status?: string;
+  };
+}
+
+interface FacebookVideosListResponse extends MetaGraphErrorPayload {
+  data?: FacebookVideoItem[];
+}
+
+function toNonNegativeCount(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    return null;
+  }
+  return Math.floor(value);
+}
+
+function parseScheduledTimeIso(raw: unknown): string | null {
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+    return new Date(raw * 1000).toISOString();
+  }
+  if (typeof raw === 'string' && raw.trim().length > 0) {
+    const asNum = Number(raw);
+    if (Number.isFinite(asNum) && asNum > 0) {
+      return new Date(asNum * 1000).toISOString();
+    }
+    const ms = Date.parse(raw);
+    if (!Number.isNaN(ms)) {
+      return new Date(ms).toISOString();
+    }
+  }
+  return null;
 }
 
 function sanitizeText(raw: string): string {
@@ -666,5 +724,156 @@ export const facebookPublisher: PlatformPublisher = {
       status: 'processing',
       responseSummary,
     };
+  },
+
+  async listChannelPosts(
+    ctx: ListChannelPostsContext
+  ): Promise<ListChannelPostsResult> {
+    const pageId = ctx.account.external_account_id?.trim();
+    const pageToken = ctx.account.access_token?.trim();
+
+    if (!pageId || !pageToken) {
+      throw new Error(
+        'Connected Facebook Page credentials are incomplete. Reconnect Facebook in Settings.'
+      );
+    }
+
+    const limit = Math.max(1, Math.min(ctx.maxResults ?? 50, 50));
+    const warnings: string[] = [];
+
+    const fetchEdge = async (
+      edge: 'video_reels' | 'videos',
+      edgeLimit: number,
+      includeViews: boolean,
+      includeScheduled: boolean
+    ): Promise<{
+      ok: boolean;
+      status: number;
+      payload: FacebookVideosListResponse | null;
+    }> => {
+      const fields = [
+        'id',
+        'title',
+        'description',
+        'permalink_url',
+        'created_time',
+        'length',
+        ...(includeViews ? ['views'] : []),
+        'likes.summary(true).limit(0)',
+        'comments.summary(true).limit(0)',
+        'thumbnails',
+        'status',
+        ...(includeScheduled ? ['scheduled_publish_time'] : []),
+      ];
+      const url = new URL(
+        `${GRAPH_API_BASE}/${encodeURIComponent(pageId)}/${edge}`
+      );
+      url.searchParams.set('fields', fields.join(','));
+      url.searchParams.set('limit', String(edgeLimit));
+
+      const response = await fetch(url.toString(), {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${pageToken}`,
+        },
+      });
+      const payload = await parseJsonSafe<FacebookVideosListResponse>(response);
+      return { ok: response.ok && !payload?.error, status: response.status, payload };
+    };
+
+    let reelsResp = await fetchEdge('video_reels', limit, true, false);
+    if (!reelsResp.ok && reelsResp.payload?.error?.code === 100) {
+      warnings.push(
+        'Facebook Reel view counts were unavailable for this Page token; likes and comments were still synced.'
+      );
+      reelsResp = await fetchEdge('video_reels', limit, false, false);
+    }
+
+    if (!reelsResp.ok) {
+      throw new Error(
+        formatMetaError(
+          reelsResp.status,
+          reelsResp.payload,
+          'Failed to list Facebook Page Reels'
+        )
+      );
+    }
+
+    // Best-effort fetch of Page videos to capture natively scheduled videos.
+    const videosResp = await fetchEdge('videos', Math.min(limit, 25), true, true);
+    const mergedById = new Map<
+      string,
+      { item: FacebookVideoItem; isReel: boolean }
+    >();
+
+    for (const item of reelsResp.payload?.data ?? []) {
+      const id = item.id?.trim();
+      if (id) {
+        mergedById.set(id, { item, isReel: true });
+      }
+    }
+
+    if (videosResp.ok) {
+      for (const item of videosResp.payload?.data ?? []) {
+        const id = item.id?.trim();
+        if (id && !mergedById.has(id)) {
+          mergedById.set(id, { item, isReel: false });
+        }
+      }
+    }
+
+    const nowMs = Date.now();
+    const posts: ChannelPostItem[] = [];
+
+    for (const [id, { item, isReel }] of mergedById.entries()) {
+      const videoStatus = item.status?.video_status?.trim().toLowerCase() ?? '';
+      if (videoStatus === 'error' || videoStatus === 'failed') {
+        continue;
+      }
+
+      const scheduledIso = parseScheduledTimeIso(item.scheduled_publish_time);
+      const scheduledMs = scheduledIso ? Date.parse(scheduledIso) : Number.NaN;
+      const isScheduled =
+        videoStatus === 'scheduled' ||
+        (scheduledIso !== null && !Number.isNaN(scheduledMs) && scheduledMs > nowMs);
+
+      const description = item.description?.trim() || null;
+      const title =
+        item.title?.trim() ||
+        (description
+          ? description.split(/\r?\n/)[0]?.trim().slice(0, 120) || null
+          : null);
+      const thumbnailUrl =
+        item.thumbnails?.data?.[0]?.uri?.trim() || null;
+
+      posts.push({
+        externalPostId: id,
+        title,
+        caption: description,
+        mediaType: isReel ? 'reel' : 'video',
+        status: isScheduled ? 'scheduled' : 'published',
+        publishedUrl: normalizeFbUrl(item.permalink_url, id),
+        thumbnailUrl,
+        durationSec:
+          typeof item.length === 'number' &&
+          Number.isFinite(item.length) &&
+          item.length >= 0
+            ? item.length
+            : null,
+        publishedAt: isScheduled ? null : item.created_time?.trim() || null,
+        scheduledAt: isScheduled ? scheduledIso : null,
+        views: toNonNegativeCount(item.views),
+        likes: toNonNegativeCount(item.likes?.summary?.total_count),
+        comments: toNonNegativeCount(item.comments?.summary?.total_count),
+        shares: null,
+        rawMetadata: {
+          videoStatus: videoStatus || null,
+          isReel,
+        },
+      });
+    }
+
+    return { posts, warnings };
   },
 };

@@ -20,6 +20,9 @@ import { tiktokPublisher } from './tiktok';
 import {
   buildCaptionWithHashtags,
   sanitizePlatformError,
+  type ChannelPostItem,
+  type ListChannelPostsContext,
+  type ListChannelPostsResult,
   type OAuthTokenBundle,
   type PlatformPublisher,
   type PollContext,
@@ -30,6 +33,9 @@ import {
 import { youtubePublisher } from './youtube';
 
 export type {
+  ChannelPostItem,
+  ListChannelPostsContext,
+  ListChannelPostsResult,
   OAuthTokenBundle,
   PlatformPublisher,
   PollContext,

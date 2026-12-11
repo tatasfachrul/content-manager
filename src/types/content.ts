@@ -124,8 +124,143 @@ export interface PlatformPost<P extends SocialPlatform = SocialPlatform> {
   comments: number | null;
   shares: number | null;
   learnings: string | null;
+  metrics_synced_at?: string | null;
+  metrics_source?: MetricsSource;
   created_at: string;
   updated_at: string;
+}
+
+export type MetricsSource = 'manual' | 'synced';
+export type ChannelContentSource = 'app' | 'external';
+export type ChannelContentStatus =
+  | 'published'
+  | 'scheduled'
+  | 'processing'
+  | 'failed';
+export type ChannelContentSort =
+  | 'date_desc'
+  | 'date_asc'
+  | 'views_desc'
+  | 'engagement_desc'
+  | 'comments_desc';
+
+export interface ExternalChannelPost {
+  id: string;
+  user_id: string;
+  platform: SocialPlatform;
+  external_post_id: string;
+  linked_platform_post_id: string | null;
+  title: string | null;
+  caption: string | null;
+  media_type: string | null;
+  status: 'published' | 'scheduled';
+  published_url: string | null;
+  thumbnail_url: string | null;
+  duration_sec: number | null;
+  published_at: string | null;
+  scheduled_at: string | null;
+  views: number | null;
+  likes: number | null;
+  comments: number | null;
+  shares: number | null;
+  raw_metadata: Record<string, unknown>;
+  last_synced_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ChannelMetricsSummary {
+  views: number | null;
+  likes: number | null;
+  comments: number | null;
+  shares: number | null;
+  engagement: number | null;
+  engagementRate: number | null;
+}
+
+export interface ChannelPlatformBreakdown {
+  platformPostId: string;
+  platform: SocialPlatform;
+  status: PublishStatus;
+  scheduledAt: string | null;
+  publishedAt: string | null;
+  publishedUrl: string | null;
+  metrics: ChannelMetricsSummary;
+  metricsSource: MetricsSource;
+  metricsSyncedAt: string | null;
+  errorMessage: string | null;
+  visibility?: string | null;
+}
+
+export interface MergedChannelItem {
+  id: string;
+  source: ChannelContentSource;
+  expandable: boolean;
+  title: string;
+  caption: string | null;
+  tags: string[];
+  mediaType: string | null;
+  visibility?: string | null;
+  thumbnailUrl: string | null;
+  status: ChannelContentStatus;
+  statusCounts: Record<ChannelContentStatus, number>;
+  primaryTimestamp: string | null;
+  primaryTimestampKind: 'published' | 'scheduled' | 'updated';
+  platforms: SocialPlatform[];
+  metrics: ChannelMetricsSummary;
+  contentItemId: string | null;
+  externalRecordId: string | null;
+  externalPostId: string | null;
+  publishedUrl: string | null;
+  originRemark: string | null;
+  breakdown: ChannelPlatformBreakdown[];
+}
+
+export interface ChannelSyncOverview {
+  platform: SocialPlatform;
+  configured: boolean;
+  accountStatus: AccountStatus | 'not_connected';
+  accountName: string | null;
+  accountHandle: string | null;
+  lastSyncedAt: string | null;
+  lastSyncError: string | null;
+  scopeWarning: string | null;
+}
+
+export interface ChannelContentSummary {
+  totalItems: number;
+  appManagedCount: number;
+  externalCount: number;
+  publishedCount: number;
+  scheduledCount: number;
+  totalViews: number;
+  totalEngagement: number;
+  totalComments: number;
+}
+
+export interface LinkableContentOption {
+  id: string;
+  title: string;
+  stage: ContentStage;
+  publishedPlatforms: SocialPlatform[];
+}
+
+export interface ChannelContentResponse {
+  items: MergedChannelItem[];
+  summary: ChannelContentSummary;
+  channels: ChannelSyncOverview[];
+  linkableContentItems: LinkableContentOption[];
+  migrationWarning?: string | null;
+}
+
+export interface PlatformSyncResult {
+  platform: SocialPlatform;
+  status: 'synced' | 'skipped' | 'error';
+  fetchedCount: number;
+  matchedCount: number;
+  externalCount: number;
+  warnings: string[];
+  error: string | null;
 }
 
 export interface SocialAccountPublic {
@@ -139,6 +274,8 @@ export interface SocialAccountPublic {
   scopes: string[];
   status: AccountStatus;
   metadata: Record<string, unknown>;
+  last_synced_at?: string | null;
+  last_sync_error?: string | null;
   created_at: string;
   updated_at: string;
 }

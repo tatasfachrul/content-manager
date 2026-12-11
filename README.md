@@ -6,6 +6,7 @@ A personal, single-user cloud web application to plan, track, and auto-publish s
 
 - **Production Pipeline (`/board`):** 6-stage Kanban board (`Idea → Scripting → Filming → Editing → Ready → Posted`) with quick-add modal and per-platform status pills.
 - **Schedule Calendar (`/calendar`):** Weekly and monthly publish calendar color-coded by platform and status.
+- **Unified Channel Content Hub (`/content`):** Merged view of all published and scheduled content across connected YouTube, Instagram, Facebook, and TikTok channels and the app database, with expandable cross-platform view/engagement/comment breakdowns for app-managed posts and native-app origin remarks plus link reconciliation for external posts.
 - **Filterable Library (`/list`):** Search and filter across platform, workflow stage, publish status, and tags with live post links and manual performance metrics.
 - **Split Content Editor (`/content/[id]`):** Manage hooks, scripts, direct-to-R2 vertical video & thumbnail uploads with inline preview, per-platform caption/hashtag/option variants, scheduling, **Publish Now**, **Retry**, execution logs, and manual metrics (`views`, `likes`, `comments`, `shares`, `learnings`).
 - **Incremental Platform Connections (`/settings`):** Unified `PlatformPublisher` adapter behind official APIs—connect Instagram, YouTube, Facebook, or TikTok independently as soon as each platform's developer credentials are configured.
@@ -37,13 +38,14 @@ A personal, single-user cloud web application to plan, track, and auto-publish s
 │   └── TASKS.md                       # Phased engineering task tracker
 ├── supabase/
 │   └── migrations/
-│       └── 0001_initial_schema.sql    # Tables, indexes, RLS policies, atomic claim RPC
+│       ├── 0001_initial_schema.sql       # Tables, indexes, RLS policies, atomic claim RPC
+│       └── 0002_channel_content_sync.sql # Channel sync cache, metrics timestamps, RLS
 ├── src/
 │   ├── app/
-│   │   ├── (auth)/login/              # Owner-locked sign-in
-│   │   ├── (app)/                     # Protected app shell: board, calendar, list, content/[id], settings
-│   │   └── api/                       # content, media (R2 presign), oauth, publish, schedules/publish
-│   ├── components/                    # ui, layout, board, calendar, list, editor, settings
+│   │   ├── (auth)/login/                 # Owner-locked sign-in
+│   │   ├── (app)/                        # Protected app shell: board, calendar, content, list, content/[id], settings
+│   │   └── api/                          # content, channel-content, media (R2 presign), oauth, publish, schedules/publish
+│   ├── components/                       # ui, layout, board, calendar, content-hub, list, editor, settings
 │   ├── lib/
 │   │   ├── auth/                      # Owner verification helper
 │   │   ├── crypto/                    # AES-256-GCM token encryption
@@ -81,7 +83,7 @@ Fill in `TOKEN_ENCRYPTION_KEY`, Supabase credentials, and Cloudflare R2 credenti
 
 1. Create a Supabase project and enable **Email** auth in Authentication → Providers.
 2. Create your owner account in Supabase Auth (disable public signups in Supabase Auth settings so only your account can sign in).
-3. Apply `supabase/migrations/0001_initial_schema.sql` via Supabase SQL Editor or `supabase db push`.
+3. Apply `supabase/migrations/0001_initial_schema.sql` and `supabase/migrations/0002_channel_content_sync.sql` via Supabase SQL Editor or `supabase db push`.
 
 ### 3. Cloudflare R2 Setup & CORS Policy
 
@@ -121,11 +123,11 @@ Each platform activates automatically in `/settings` once its environment variab
 ### Instagram Reels & Facebook Reels (Meta Graph API)
 - **Prerequisites:** An Instagram Business or Creator account linked to a Facebook Page.
 - **Meta Developer App:** Create a Meta App with Facebook Login for Business / Instagram Graph API products.
-- **Scopes:** `instagram_basic`, `instagram_content_publish`, `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`.
+- **Scopes:** `instagram_basic`, `instagram_content_publish`, `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, and optional `instagram_manage_insights` (set `META_ENABLE_IG_INSIGHTS=true` for Instagram Reel views & shares sync in `/content`).
 - **Redirect URIs:**
   - `${NEXT_PUBLIC_APP_URL}/api/oauth/instagram/callback`
   - `${NEXT_PUBLIC_APP_URL}/api/oauth/facebook/callback`
-- **Env Vars:** `META_APP_ID`, `META_APP_SECRET`.
+- **Env Vars:** `META_APP_ID`, `META_APP_SECRET`, optional `META_ENABLE_IG_INSIGHTS`.
 
 ### YouTube Shorts (YouTube Data API v3)
 - **Google Cloud Project:** Enable **YouTube Data API v3** and create an OAuth 2.0 Web Application Client.
@@ -136,9 +138,9 @@ Each platform activates automatically in `/settings` once its environment variab
 
 ### TikTok (Content Posting API v2)
 - **TikTok Developer Portal:** Create an app and enable **Login Kit** and **Content Posting API**.
-- **Scopes:** `user.info.basic`, `video.upload` (for Drafts/Inbox), and `video.publish` (for Direct Post once approved).
+- **Scopes:** `user.info.basic`, `video.upload` (for Drafts/Inbox), optional `video.publish` (set `TIKTOK_ENABLE_DIRECT_POST=true` for Direct Post once approved), and optional `video.list` (set `TIKTOK_ENABLE_VIDEO_LIST=true` for `/content` channel sync).
 - **Redirect URI:** `${NEXT_PUBLIC_APP_URL}/api/oauth/tiktok/callback`.
-- **Env Vars:** `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`.
+- **Env Vars:** `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, optional `TIKTOK_ENABLE_DIRECT_POST`, optional `TIKTOK_ENABLE_VIDEO_LIST`.
 - **Note:** Unaudited TikTok apps can send videos to **TikTok Drafts/Inbox** or post privately (`SELF_ONLY`). Use the **Send to TikTok Drafts** toggle in the editor until TikTok approves Direct Post audit.
 
 ---

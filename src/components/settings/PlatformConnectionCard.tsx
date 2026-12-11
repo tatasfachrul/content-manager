@@ -174,6 +174,15 @@ export function PlatformConnectionCard({
   const scopesCount = Array.isArray(account?.scopes)
     ? account.scopes.length
     : 0;
+  const scopeHint =
+    hasActiveRecord && account
+      ? platform === "instagram" &&
+        !account.scopes.includes("instagram_manage_insights")
+        ? "Optional: set META_ENABLE_IG_INSIGHTS=true and reconnect to sync Instagram Reel views and shares in Content."
+        : platform === "tiktok" && !account.scopes.includes("video.list")
+          ? "Optional: set TIKTOK_ENABLE_VIDEO_LIST=true and reconnect to sync TikTok videos and metrics in Content."
+          : null
+      : null;
 
   async function handleConfirmDisconnect() {
     setIsDisconnecting(true);
@@ -417,6 +426,12 @@ export function PlatformConnectionCard({
                   </dd>
                 </div>
               </dl>
+
+              {scopeHint ? (
+                <p className="rounded-[8px] border border-border-subtle bg-canvas px-3 py-2 text-xs leading-[1.5] text-text-secondary">
+                  {scopeHint}
+                </p>
+              ) : null}
             </div>
           ) : (
             <div className="flex flex-col gap-2.5 rounded-[8px] border border-border-subtle bg-canvas p-3.5">

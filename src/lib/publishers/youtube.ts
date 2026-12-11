@@ -6,6 +6,9 @@ import { getObjectStream } from '@/lib/r2/client';
 import type { YouTubeOptions } from '@/types/content';
 import {
   sanitizePlatformError,
+  type ChannelPostItem,
+  type ListChannelPostsContext,
+  type ListChannelPostsResult,
   type OAuthTokenBundle,
   type PlatformPublisher,
   type PollContext,
@@ -17,6 +20,8 @@ import {
 const YOUTUBE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const YOUTUBE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const YOUTUBE_CHANNELS_URL = 'https://www.googleapis.com/youtube/v3/channels';
+const YOUTUBE_PLAYLIST_ITEMS_URL =
+  'https://www.googleapis.com/youtube/v3/playlistItems';
 const YOUTUBE_VIDEOS_URL = 'https://www.googleapis.com/youtube/v3/videos';
 const YOUTUBE_UPLOAD_URL =
   'https://www.googleapis.com/upload/youtube/v3/videos';
@@ -76,13 +81,72 @@ interface YouTubeVideoUploadResponse {
 interface YouTubeVideosListResponse {
   items?: Array<{
     id?: string;
+    snippet?: {
+      title?: string;
+      description?: string;
+      publishedAt?: string;
+      thumbnails?: {
+        maxres?: { url?: string };
+        high?: { url?: string };
+        medium?: { url?: string };
+        default?: { url?: string };
+      };
+    };
+    contentDetails?: {
+      duration?: string;
+    };
+    statistics?: {
+      viewCount?: string;
+      likeCount?: string;
+      commentCount?: string;
+    };
     status?: {
       uploadStatus?: string;
       privacyStatus?: string;
+      publishAt?: string;
       failureReason?: string;
       rejectionReason?: string;
     };
   }>;
+}
+
+interface YouTubeChannelDetailsResponse {
+  items?: Array<{
+    id?: string;
+    contentDetails?: {
+      relatedPlaylists?: {
+        uploads?: string;
+      };
+    };
+  }>;
+}
+
+interface YouTubePlaylistItemsResponse {
+  nextPageToken?: string;
+  items?: Array<{
+    contentDetails?: {
+      videoId?: string;
+      videoPublishedAt?: string;
+    };
+  }>;
+}
+
+function parseIsoDurationSeconds(isoDuration?: string): number | null {
+  if (!isoDuration) return null;
+  const match = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i.exec(isoDuration.trim());
+  if (!match) return null;
+  const hours = match[1] ? Number(match[1]) : 0;
+  const minutes = match[2] ? Number(match[2]) : 0;
+  const seconds = match[3] ? Number(match[3]) : 0;
+  const total = hours * 3600 + minutes * 60 + seconds;
+  return Number.isFinite(total) ? total : null;
+}
+
+function parseNonNegativeInt(raw?: string): number | null {
+  if (!raw) return null;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed < 0) return null;
+  return Math.floor(parsed);
 }
 
 function sanitizeMessage(input: string, maxLength = 240): string {
@@ -641,5 +705,211 @@ export const youtubePublisher: PlatformPublisher = {
         uploadStatus: uploadStatus ?? 'unknown',
       },
     };
+  },
+
+  async listChannelPosts(
+    ctx: ListChannelPostsContext
+  ): Promise<ListChannelPostsResult> {
+    const accessToken = ctx.account.access_token?.trim();
+    if (!accessToken) {
+      throw new Error('YouTube account is missing an access token.');
+    }
+
+    const targetLimit = Math.max(1, Math.min(ctx.maxResults ?? 200, 200));
+
+    const channelUrl = new URL(YOUTUBE_CHANNELS_URL);
+    channelUrl.searchParams.set('part', 'contentDetails');
+    channelUrl.searchParams.set('mine', 'true');
+
+    const channelResponse = await fetch(channelUrl.toString(), {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: 'application/json',
+      },
+    });
+    const channelPayload = await parseJsonSafe<
+      YouTubeChannelDetailsResponse & GoogleApiErrorResponse
+    >(channelResponse);
+
+    if (!channelResponse.ok) {
+      throw new Error(
+        extractGoogleError(
+          channelPayload,
+          channelResponse.status,
+          'Failed to fetch YouTube channel uploads playlist'
+        )
+      );
+    }
+
+    const uploadsPlaylistId =
+      channelPayload?.items?.[0]?.contentDetails?.relatedPlaylists?.uploads?.trim();
+    if (!uploadsPlaylistId) {
+      return { posts: [], warnings: [] };
+    }
+
+    const videoIds: string[] = [];
+    const seenIds = new Set<string>();
+    let pageToken: string | undefined;
+    let page = 0;
+
+    while (videoIds.length < targetLimit && page < 4) {
+      page += 1;
+      const pageLimit = Math.min(50, targetLimit - videoIds.length);
+      const playlistUrl = new URL(YOUTUBE_PLAYLIST_ITEMS_URL);
+      playlistUrl.searchParams.set('part', 'contentDetails');
+      playlistUrl.searchParams.set('playlistId', uploadsPlaylistId);
+      playlistUrl.searchParams.set('maxResults', String(pageLimit));
+      if (pageToken) {
+        playlistUrl.searchParams.set('pageToken', pageToken);
+      }
+
+      const playlistResponse = await fetch(playlistUrl.toString(), {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          Accept: 'application/json',
+        },
+      });
+      const playlistPayload = await parseJsonSafe<
+        YouTubePlaylistItemsResponse & GoogleApiErrorResponse
+      >(playlistResponse);
+
+      if (!playlistResponse.ok) {
+        const errorReason =
+          playlistPayload &&
+          typeof playlistPayload.error === 'object' &&
+          playlistPayload.error !== null
+            ? playlistPayload.error.errors?.[0]?.reason
+            : undefined;
+        if (
+          playlistResponse.status === 404 ||
+          errorReason === 'playlistNotFound'
+        ) {
+          return { posts: [], warnings: [] };
+        }
+        throw new Error(
+          extractGoogleError(
+            playlistPayload,
+            playlistResponse.status,
+            'Failed to list YouTube channel uploads'
+          )
+        );
+      }
+
+      for (const item of playlistPayload?.items ?? []) {
+        const id = item.contentDetails?.videoId?.trim();
+        if (id && !seenIds.has(id)) {
+          seenIds.add(id);
+          videoIds.push(id);
+        }
+      }
+
+      const nextToken = playlistPayload?.nextPageToken?.trim();
+      if (!nextToken) {
+        break;
+      }
+      pageToken = nextToken;
+    }
+
+    if (videoIds.length === 0) {
+      return { posts: [], warnings: [] };
+    }
+
+    const nowMs = Date.now();
+    const posts: ChannelPostItem[] = [];
+
+    for (let offset = 0; offset < videoIds.length; offset += 50) {
+      const chunk = videoIds.slice(offset, offset + 50);
+      const videosUrl = new URL(YOUTUBE_VIDEOS_URL);
+      videosUrl.searchParams.set(
+        'part',
+        'snippet,statistics,status,contentDetails'
+      );
+      videosUrl.searchParams.set('id', chunk.join(','));
+
+      const videosResponse = await fetch(videosUrl.toString(), {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          Accept: 'application/json',
+        },
+      });
+      const videosPayload = await parseJsonSafe<
+        YouTubeVideosListResponse & GoogleApiErrorResponse
+      >(videosResponse);
+
+      if (!videosResponse.ok) {
+        throw new Error(
+          extractGoogleError(
+            videosPayload,
+            videosResponse.status,
+            'Failed to fetch YouTube video details'
+          )
+        );
+      }
+
+      for (const video of videosPayload?.items ?? []) {
+        const id = video.id?.trim();
+        if (!id) continue;
+
+        const uploadStatus = video.status?.uploadStatus;
+        if (
+          uploadStatus === 'failed' ||
+          uploadStatus === 'rejected' ||
+          uploadStatus === 'deleted'
+        ) {
+          continue;
+        }
+
+        const publishAtRaw = video.status?.publishAt?.trim() || null;
+        const publishAtMs = publishAtRaw ? Date.parse(publishAtRaw) : Number.NaN;
+        const isScheduled =
+          video.status?.privacyStatus === 'private' &&
+          publishAtRaw !== null &&
+          !Number.isNaN(publishAtMs) &&
+          publishAtMs > nowMs;
+
+        const durationSec = parseIsoDurationSeconds(
+          video.contentDetails?.duration
+        );
+        const isShort =
+          durationSec !== null && durationSec > 0 && durationSec <= 180;
+        const thumbs = video.snippet?.thumbnails;
+        const thumbnailUrl =
+          thumbs?.high?.url ||
+          thumbs?.medium?.url ||
+          thumbs?.maxres?.url ||
+          thumbs?.default?.url ||
+          null;
+
+        posts.push({
+          externalPostId: id,
+          title: video.snippet?.title?.trim() || null,
+          caption: video.snippet?.description?.trim() || null,
+          mediaType: isShort ? 'short' : 'video',
+          status: isScheduled ? 'scheduled' : 'published',
+          publishedUrl: isShort
+            ? `https://youtube.com/shorts/${id}`
+            : `https://www.youtube.com/watch?v=${id}`,
+          thumbnailUrl,
+          durationSec,
+          publishedAt: isScheduled
+            ? null
+            : video.snippet?.publishedAt?.trim() || null,
+          scheduledAt: isScheduled ? publishAtRaw : null,
+          views: parseNonNegativeInt(video.statistics?.viewCount),
+          likes: parseNonNegativeInt(video.statistics?.likeCount),
+          comments: parseNonNegativeInt(video.statistics?.commentCount),
+          shares: null,
+          rawMetadata: {
+            privacyStatus: video.status?.privacyStatus ?? null,
+            uploadStatus: uploadStatus ?? null,
+          },
+        });
+      }
+    }
+
+    return { posts, warnings: [] };
   },
 };

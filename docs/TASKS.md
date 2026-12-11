@@ -177,3 +177,48 @@ Track progress using `- [ ]` (pending), `- [/]` (in progress), and `- [x]` (done
   - Smoke-test auth redirect (`/board` → `/login`), API `401` when unauthenticated, R2 presign validation, and token encryption round-trip.
   - Verify `vercel.json` schedule function target matches `.vercel/output/functions` when running `vercel build` (if CLI connected).
 - **Done when:** All checks pass and all P0 acceptance criteria in `docs/PRD.md` are satisfied.
+
+---
+
+## Phase 5 — Unified Channel Content Hub & Metrics Sync (`/content`)
+
+### [x] T5.1 Documentation Updates
+- **Files:** `docs/PRD.md`, `DESIGN.md`, `docs/TASKS.md`, `README.md`, `.env.example`
+- **Scope:** Document `/content` requirements (US-8), API scope/capability boundaries, `0002_channel_content_sync.sql` schema, visual spec, and optional env flags (`META_ENABLE_IG_INSIGHTS`, `TIKTOK_ENABLE_VIDEO_LIST`).
+- **Done when:** All docs accurately reflect the `/content` feature and architecture.
+
+### [x] T5.2 Database Schema & RLS Migration (`0002`)
+- **Files:** `supabase/migrations/0002_channel_content_sync.sql`
+- **Scope:**
+  - Add `metrics_synced_at` and `metrics_source` to `platform_posts`, plus index on `(user_id, platform, platform_post_id)`.
+  - Add `last_synced_at` and `last_sync_error` to `social_accounts`.
+  - Create `external_channel_posts` table with unique `(user_id, platform, external_post_id)`, indexes, `updated_at` trigger, and owner-locked RLS policies (`SELECT`, `INSERT`, `UPDATE`, `DELETE`).
+- **Done when:** Migration SQL parses cleanly and enforces RLS on `external_channel_posts`.
+
+### [x] T5.3 Platform Read/Sync Adapters
+- **Files:** `src/lib/publishers/types.ts`, `src/lib/publishers/youtube.ts`, `src/lib/publishers/instagram.ts`, `src/lib/publishers/facebook.ts`, `src/lib/publishers/tiktok.ts`
+- **Scope:**
+  - Add `listChannelPosts(ctx)` to `PlatformPublisher` contract.
+  - Implement channel listing & metrics extraction for YouTube, Instagram (with optional `instagram_manage_insights`), Facebook Reels/Videos, and TikTok (with optional `video.list`).
+- **Done when:** All 4 adapters compile strictly and return normalized `ChannelPostItem[]` plus non-fatal scope warnings.
+
+### [x] T5.4 Sync, Reconciliation & Merge Services + APIs
+- **Files:** `src/types/content.ts`, `src/lib/validation/schemas.ts`, `src/lib/accounts/store.ts`, `src/lib/channel-content/sync.ts`, `src/lib/channel-content/merge.ts`, `src/app/api/channel-content/route.ts`, `src/app/api/channel-content/sync/route.ts`, `src/app/api/channel-content/link/route.ts`
+- **Scope:**
+  - Implement `syncConnectedChannels`, canonical URL/ID reconciliation, and non-clobbering metrics sync.
+  - Implement `getMergedChannelContent` combining app-managed items (with per-platform breakdown) and unlinked native-app external posts.
+  - Expose owner-authenticated `GET /api/channel-content`, `POST /api/channel-content/sync`, and `POST /api/channel-content/link`.
+- **Done when:** Sync, merge, and manual link reconciliation work end-to-end with Zod validation and zero admin-client usage.
+
+### [x] T5.5 Sidebar "Content" Menu & `/content` UI
+- **Files:** `src/components/layout/Sidebar.tsx`, `src/app/(app)/content/page.tsx`, `src/components/content-hub/ChannelContentHub.tsx`, `src/components/content-hub/ChannelContentFilters.tsx`, `src/components/content-hub/LinkExternalModal.tsx`, `src/components/settings/PlatformConnectionCard.tsx`
+- **Scope:**
+  - Add **Content** (`/content`) to `NAV_GROUPS` in `Sidebar.tsx`.
+  - Build `/content` page with `<Suspense>` skeleton, 4-card KPI strip, sync status bar, filter/sort bar, expandable app-managed rows, native-app remark badges on external rows, and Link-to-app-item modal.
+  - Surface subtle scope hints on `/settings` when optional IG/TikTok read scopes are not granted.
+- **Done when:** Desktop and mobile views render cleanly with zero hydration or Suspense warnings.
+
+### [x] T5.6 Verification Gates
+- **Checks:** `npx tsc --noEmit`, `npm run lint`, `npm run build`.
+- **Done when:** All checks pass with zero errors.
+- **Staged Rollout Note:** **YouTube Shorts integration prioritized and hardened first** (pagination up to 200 uploads, `playlistNotFound` empty-channel handling, `Private`/`Unlisted` visibility labels, per-channel `Sync YT`). Instagram, Facebook, and TikTok connectors are implemented and ready to activate next.

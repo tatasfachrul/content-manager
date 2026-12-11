@@ -59,6 +59,34 @@ export type PublishPollResult =
       responseSummary?: Record<string, unknown>;
     };
 
+export interface ListChannelPostsContext {
+  account: SocialAccountWithTokens;
+  maxResults?: number;
+}
+
+export interface ChannelPostItem {
+  externalPostId: string;
+  title: string | null;
+  caption: string | null;
+  mediaType: string | null;
+  status: 'published' | 'scheduled';
+  publishedUrl: string | null;
+  thumbnailUrl: string | null;
+  durationSec: number | null;
+  publishedAt: string | null;
+  scheduledAt: string | null;
+  views: number | null;
+  likes: number | null;
+  comments: number | null;
+  shares: number | null;
+  rawMetadata?: Record<string, unknown>;
+}
+
+export interface ListChannelPostsResult {
+  posts: ChannelPostItem[];
+  warnings: string[];
+}
+
 export interface PlatformPublisher {
   readonly platform: SocialPlatform;
   readonly usesPkce?: boolean;
@@ -77,6 +105,7 @@ export interface PlatformPublisher {
   refreshToken(refreshToken: string): Promise<OAuthTokenBundle>;
   startPublish(ctx: PublishContext): Promise<PublishStartResult>;
   pollStatus(ctx: PollContext): Promise<PublishPollResult>;
+  listChannelPosts(ctx: ListChannelPostsContext): Promise<ListChannelPostsResult>;
 }
 
 const MAX_ERROR_MESSAGE_LENGTH = 1000;

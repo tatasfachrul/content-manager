@@ -51,7 +51,7 @@ We are building a personal, single-user cloud web application to plan, organize,
 - **Multiple accounts per platform:** v1 supports at most 1 connected account per platform (1 IG Business, 1 FB Page, 1 YT Channel, 1 TikTok account).
 - **Non-video formats:** Single-image posts, Instagram/Facebook carousels, Stories, text-only posts, and community polls are excluded from v1.
 - **In-browser video editing or transcoding:** No trimming, subtitle burning, aspect-ratio conversion, or FFmpeg pipelines; videos are uploaded ready to publish.
-- **Automated analytics ingestion:** Views, likes, comments, shares, and learnings are manually entered in v1 (no background platform metrics polling).
+- **Automated background analytics polling:** Views, likes, comments, shares, and learnings support manual entry in v1; v1.1 adds on-demand channel sync (`POST /api/channel-content/sync`) to ingest read-only channel posts, native schedules, and live metrics on demand while retaining manual fallback/overrides.
 - **Unified third-party publishing aggregators:** No Ayrshare, Late, Buffer, or Hootsuite integration; v1 uses direct official APIs only.
 - **Comment/DM moderation inbox:** No social inbox or comment reply functionality.
 
@@ -67,7 +67,7 @@ We are building a personal, single-user cloud web application to plan, organize,
   - [ ] `/login` authenticates via Supabase Auth (email/password or magic link).
   - [ ] Server-side auth check (`src/proxy.ts` + server helpers) rejects unauthenticated sessions; access is controlled in Supabase Auth (public signups disabled).
   - [ ] All Postgres tables enforce Row Level Security (`auth.uid() = user_id`).
-  - [ ] Unauthenticated requests to `/board`, `/calendar`, `/list`, `/content/[id]`, `/settings`, and protected `/api/*` routes redirect to `/login` or return `401`.
+  - [ ] Unauthenticated requests to `/board`, `/calendar`, `/content`, `/list`, `/content/[id]`, `/settings`, and protected `/api/*` routes redirect to `/login` or return `401`.
 
 #### US-2: Production Pipeline (Kanban Board)
 *As a creator, I want a Kanban board with stages `Idea → Scripting → Filming → Editing → Ready → Posted`, so that I can see every video's production status at a glance.*
@@ -119,20 +119,34 @@ We are building a personal, single-user cloud web application to plan, organize,
   - [ ] Every execution logs an entry to `publish_logs` keyed by `execution_id` for auditability and idempotency.
   - [ ] Editor provides "Publish Now" for immediate execution and 1-click "Retry" for `failed` posts with visible error diagnostics.
 
+#### US-8: Unified Channel Content Hub & Cross-Platform Metrics (`/content`)
+*As a creator, I want a "Content" page that merges all published and scheduled content across my connected channels (YouTube, Instagram, Facebook, TikTok) and our app database, so I can inspect total reach and engagement in one place while distinguishing native-app uploads from app-managed posts.*
+- **Acceptance Criteria:**
+  - [ ] Sidebar includes a **"Content"** (`/content`) destination in the primary workspace group.
+  - [ ] `/content` merges all **published** and **scheduled** items (plus in-flight `queued`/`processing` and `failed` publish attempts) from both Postgres (`content_items` + `platform_posts`) and connected social channels (`youtube`, `instagram`, `facebook`, `tiktok`).
+  - [ ] **App-managed rows (expandable):** Main row aggregates total **Views**, **Engagement** (`Likes + Comments + Shares`, plus engagement rate when views > 0), and **Comments** across platforms, displays combined status and channel chips, and expands to show per-platform rows (status, timestamp, views, likes, comments, shares, engagement rate, metrics source, live URL, and editor link `/content/[id]?platform=<p>`).
+  - [ ] **Native/external rows (not in app DB):** Marked clearly with an origin remark (`Posted via YouTube app`, `Posted via Instagram app`, `Posted via Facebook app`, `Posted via TikTok app`), thumbnail, media format badge, status, timestamp, live URL, and that platform's live metrics, plus a **"Link to app item"** reconciliation action to attach a natively-uploaded clip to an existing app `content_item`.
+  - [ ] **Hybrid DB cache + on-demand sync:** `POST /api/channel-content/sync` fetches remote posts via `PlatformPublisher.listChannelPosts()`, persists external posts in `external_channel_posts` (RLS owner-locked), reconciles matches by `platform_post_id` or canonical `published_url`, and updates matched `platform_posts` metrics without clobbering manually-entered values for metrics an upstream API does not provide (e.g., YouTube `shares`).
+  - [ ] **Upstream API scope & capability boundaries:**
+    - **YouTube (`youtube.readonly`):** Exposes published videos and natively scheduled videos (`status.publishAt` when `private`), plus `views`, `likes`, and `comments` (`shares` unavailable).
+    - **Instagram (`instagram_basic` + optional `instagram_manage_insights`):** Exposes published media plus `likes` and `comments`; setting `META_ENABLE_IG_INSIGHTS=true` unlocks `views` and `shares` via `/insights`. Instagram Graph API does not expose native app drafts or schedules.
+    - **Facebook (`pages_read_engagement`):** Exposes Page Reels and videos, including natively scheduled videos (`scheduled_publish_time`), plus `views`, `likes`, and `comments` (`shares` unavailable).
+    - **TikTok (optional Display API `video.list`):** Setting `TIKTOK_ENABLE_VIDEO_LIST=true` unlocks published videos plus `views`, `likes`, `comments`, and `shares`. TikTok API does not expose native app schedules.
+
 ---
 
 ### P1 — Fast Follow (Post-Launch)
 
-- **US-8:** Duplicate an existing content item as a template (copying hashtags and platform defaults).
-- **US-9:** Bulk reschedule or drag-to-reschedule directly on the Calendar view.
-- **US-10:** Configurable default caption templates & hashtag presets per platform.
-- **US-11:** Optional email/webhook alert when a scheduled publish fails or an OAuth token approaches expiry.
+- **US-9:** Duplicate an existing content item as a template (copying hashtags and platform defaults).
+- **US-10:** Bulk reschedule or drag-to-reschedule directly on the Calendar view.
+- **US-11:** Configurable default caption templates & hashtag presets per platform.
+- **US-12:** Optional email/webhook alert when a scheduled publish fails or an OAuth token approaches expiry.
 
 ### P2 — Future Enhancements
 
-- **US-12:** Single-image & carousel publishing support for Instagram and Facebook.
-- **US-13:** Automated read-only metrics sync from platform analytics APIs.
-- **US-14:** Multiple accounts/channels per platform.
+- **US-13:** Single-image & carousel publishing support for Instagram and Facebook.
+- **US-14:** Scheduled background metrics refresh (cron/Vercel Schedule) extending on-demand `/content` sync.
+- **US-15:** Multiple accounts/channels per platform.
 
 ---
 
@@ -145,9 +159,10 @@ We are building a personal, single-user cloud web application to plan, organize,
 4. **Produce & Schedule (`/content/[id]`)** → Write hook/script → Upload vertical video & thumbnail directly to R2 → Enable target platforms → Customize captions/options → Pick `scheduled_at` (or click "Publish Now").
 5. **Review Schedule (`/calendar`)** → Verify weekly/monthly publishing cadence across all 4 platforms.
 6. **Auto-Publish & Learn (`/list` & `/content/[id]`)** → Vercel Schedule publishes at due time → Status flips to `published` with live URL → Creator records views/likes/learnings.
+7. **Review Unified Channel Content (`/content`)** → Sync connected channels on demand → Inspect merged published & scheduled posts across app-managed items (expandable per-platform breakdown) and native-app uploads (with origin remark and optional link-to-app-item reconciliation).
 
 ### Required UI State Coverage
-- **Empty / Onboarding State:** Clear zero-state prompts on `/board`, `/calendar`, `/list`, and `/settings` with one-click CTA ("New Content Item" or "Connect Platform").
+- **Empty / Onboarding State:** Clear zero-state prompts on `/board`, `/calendar`, `/content`, `/list`, and `/settings` with one-click CTA ("New Content Item", "Sync Channels", or "Connect Platform").
 - **Loading / Async Processing State:**
   - Streaming Suspense skeletons for route segments (Next.js 16 `cacheComponents`).
   - Upload progress bar + cancel option during direct R2 video upload.
@@ -174,11 +189,12 @@ We are building a personal, single-user cloud web application to plan, organize,
   - YouTube and TikTok adapters stream object bytes server-side from R2 (`GetObjectCommand`).
 - **Scheduling & Compute:** Vercel Fluid Compute (Node.js runtime, 300s default timeout; no Edge runtime exports) + **Vercel Schedules** (`vercel.json` `schedules` targeting private `handleSchedule` function with `experimentalTriggers: [{ type: 'schedule/v1beta' }]`).
 
-### Core Data Model (`supabase/migrations/0001_initial_schema.sql`)
+### Core Data Model (`supabase/migrations/0001_initial_schema.sql` & `0002_channel_content_sync.sql`)
 - `content_items`: core creative asset metadata (`title`, `hook`, `script`, `stage`, `tags`, `video_key`, `thumbnail_key`, `video_duration_sec`, `video_size_bytes`, `notes`).
-- `platform_posts`: 1 row per `(content_item_id, platform)` storing per-channel overrides (`enabled`, `title`, `caption`, `hashtags`, `platform_options`), scheduling & job tracking (`scheduled_at`, `status`, `container_id`, `platform_post_id`, `published_url`, `error_message`, `attempts`, `published_at`), and manual analytics (`views`, `likes`, `comments`, `shares`, `learnings`).
-- `social_accounts`: 1 row per `(user_id, platform)` storing external IDs, encrypted OAuth tokens (`access_token_enc`, `refresh_token_enc`), `token_expires_at`, `scopes`, and `status`.
+- `platform_posts`: 1 row per `(content_item_id, platform)` storing per-channel overrides (`enabled`, `title`, `caption`, `hashtags`, `platform_options`), scheduling & job tracking (`scheduled_at`, `status`, `container_id`, `platform_post_id`, `published_url`, `error_message`, `attempts`, `published_at`), and metrics (`views`, `likes`, `comments`, `shares`, `learnings`, `metrics_synced_at`, `metrics_source`).
+- `social_accounts`: 1 row per `(user_id, platform)` storing external IDs, encrypted OAuth tokens (`access_token_enc`, `refresh_token_enc`), `token_expires_at`, `scopes`, `status`, `last_synced_at`, and `last_sync_error`.
 - `publish_logs`: append-only audit log keyed by `execution_id`, `platform_post_id`, `action`, `status`, and sanitized `response_summary`.
+- `external_channel_posts`: RLS-protected cache of remote channel posts (`platform`, `external_post_id`, `linked_platform_post_id`, `title`, `caption`, `media_type`, `status`, `published_url`, `thumbnail_url`, `duration_sec`, `published_at`, `scheduled_at`, `views`, `likes`, `comments`, `shares`, `last_synced_at`).
 
 ### Security & Privacy
 - `AES-256-GCM` authenticated encryption (`TOKEN_ENCRYPTION_KEY`, 32-byte base64/hex) with unique per-record IV + auth tag for all OAuth tokens at rest.
@@ -210,6 +226,9 @@ We are building a personal, single-user cloud web application to plan, organize,
 | **YouTube Unverified OAuth Quota / Privacy Lock** | Unverified Google OAuth projects lock uploaded videos to `private` and default to 10,000 quota units/day (~6 uploads/day at 1,600 units each). | Default visibility selector in YouTube tab (`private` / `unlisted` / `public`) with inline note about Google app verification; plenty of quota for solo creator volume. |
 | **Vercel Hobby Jitter (15 min)** | On Vercel Hobby, schedules run at most every 15 minutes with 15-minute jitter. | Set default cadence to `*/15 * * * *`; document tightening to `*/5 * * * *` or `* * * * *` on Pro. |
 | **Large Video Upload / Function Timeout** | Uploading videos through Next.js API routes fails above 4.5 MB. | Browser uploads directly to Cloudflare R2 via presigned `PUT`; server-side streaming uploads to YouTube/TikTok benefit from Vercel Fluid Compute's 300s default timeout. |
+| **Missing Read/Insights Scopes on Channel Sync** | Instagram `views`/`shares` require `instagram_manage_insights` and TikTok list sync requires `video.list`. | Feature-flag optional scopes (`META_ENABLE_IG_INSIGHTS=true`, `TIKTOK_ENABLE_VIDEO_LIST=true`), surface non-blocking scope warnings on `/content` and `/settings`, and never fail connected platforms. |
+| **Channel Sync API Rate Limits** | Repeated manual syncs could hit Meta, YouTube, or TikTok rate limits. | Cache synced posts in `external_channel_posts` with per-channel `last_synced_at`, cap sync to latest 50 items per platform, and isolate per-platform sync errors. |
+| **Natively Cross-Posted Duplicates** | A video posted manually via native apps is not automatically linked to an existing `content_item`. | Show an explicit `"Posted via <Platform> app"` remark on unlinked external rows and provide a 1-click **"Link to app item"** modal to reconcile it with an app-managed `content_item`. |
 
 ### Open Questions
 - [ ] **Timezone default:** Default app calendar and scheduler display to browser local timezone (persisting UTC `timestamptz` in Postgres), or allow a saved preference in `/settings`? *(Default for v1: browser local timezone for display + UTC in Postgres.)*

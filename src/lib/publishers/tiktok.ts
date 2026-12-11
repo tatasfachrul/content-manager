@@ -6,6 +6,9 @@ import { getObjectStream } from '@/lib/r2/client';
 import type { TikTokOptions } from '@/types/content';
 import {
   sanitizePlatformError,
+  type ChannelPostItem,
+  type ListChannelPostsContext,
+  type ListChannelPostsResult,
   type OAuthTokenBundle,
   type PlatformPublisher,
   type PollContext,
@@ -24,6 +27,8 @@ const TIKTOK_DIRECT_INIT_URL =
   'https://open.tiktokapis.com/v2/post/publish/video/init/';
 const TIKTOK_STATUS_FETCH_URL =
   'https://open.tiktokapis.com/v2/post/publish/status/fetch/';
+const TIKTOK_VIDEO_LIST_URL =
+  'https://open.tiktokapis.com/v2/video/list/?fields=id,title,video_description,cover_image_url,share_url,create_time,duration,view_count,like_count,comment_count,share_count';
 
 const SINGLE_CHUNK_MAX_BYTES = 64 * 1024 * 1024; // 64 MiB
 const DEFAULT_CHUNK_SIZE_BYTES = 10 * 1024 * 1024; // 10 MiB
@@ -80,10 +85,43 @@ interface TikTokPublishStatusResponse {
   error?: TikTokApiError;
 }
 
+interface TikTokVideoItem {
+  id?: string;
+  title?: string;
+  video_description?: string;
+  cover_image_url?: string;
+  share_url?: string;
+  create_time?: number;
+  duration?: number;
+  view_count?: number;
+  like_count?: number;
+  comment_count?: number;
+  share_count?: number;
+}
+
+interface TikTokVideoListResponse {
+  data?: {
+    videos?: TikTokVideoItem[];
+    cursor?: number;
+    has_more?: boolean;
+  };
+  error?: TikTokApiError;
+}
+
+function toNonNegativeCount(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    return null;
+  }
+  return Math.floor(value);
+}
+
 function getTikTokScopes(): string[] {
   const scopes = ['user.info.basic', 'video.upload'];
   if (process.env.TIKTOK_ENABLE_DIRECT_POST === 'true') {
     scopes.push('video.publish');
+  }
+  if (process.env.TIKTOK_ENABLE_VIDEO_LIST === 'true') {
+    scopes.push('video.list');
   }
   return scopes;
 }
@@ -663,5 +701,113 @@ export const tiktokPublisher: PlatformPublisher = {
           : {}),
       },
     };
+  },
+
+  async listChannelPosts(
+    ctx: ListChannelPostsContext
+  ): Promise<ListChannelPostsResult> {
+    const accessToken = ctx.account.access_token?.trim();
+    if (!accessToken) {
+      throw new Error('TikTok account is missing an access token.');
+    }
+
+    const hasVideoListScope =
+      Array.isArray(ctx.account.scopes) &&
+      ctx.account.scopes.includes('video.list');
+    if (!hasVideoListScope) {
+      return {
+        posts: [],
+        warnings: [
+          'TikTok channel sync requires the Display API video.list scope. Set TIKTOK_ENABLE_VIDEO_LIST=true and reconnect TikTok in Connections.',
+        ],
+      };
+    }
+
+    const targetLimit = Math.max(1, Math.min(ctx.maxResults ?? 50, 60));
+    const posts: ChannelPostItem[] = [];
+    let cursor: number | undefined;
+    let page = 0;
+
+    while (posts.length < targetLimit && page < 3) {
+      page += 1;
+      const body: Record<string, unknown> = {
+        max_count: Math.min(20, targetLimit - posts.length),
+      };
+      if (cursor !== undefined) {
+        body.cursor = cursor;
+      }
+
+      const response = await fetch(TIKTOK_VIDEO_LIST_URL, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json; charset=UTF-8',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(body),
+      });
+
+      const payload = await parseJsonSafe<TikTokVideoListResponse>(response);
+
+      if (!response.ok || hasTikTokError(payload?.error)) {
+        throw new Error(
+          extractTikTokError(
+            payload?.error,
+            undefined,
+            response.status,
+            'Failed to list TikTok channel videos'
+          )
+        );
+      }
+
+      const videos = Array.isArray(payload?.data?.videos)
+        ? payload.data.videos
+        : [];
+      for (const video of videos) {
+        const id = video.id?.trim();
+        if (!id) continue;
+
+        const caption = video.video_description?.trim() || null;
+        const title =
+          video.title?.trim() ||
+          (caption
+            ? caption.split(/\r?\n/)[0]?.trim().slice(0, 120) || null
+            : null);
+
+        posts.push({
+          externalPostId: id,
+          title,
+          caption,
+          mediaType: 'video',
+          status: 'published',
+          publishedUrl: video.share_url?.trim() || null,
+          thumbnailUrl: video.cover_image_url?.trim() || null,
+          durationSec:
+            typeof video.duration === 'number' &&
+            Number.isFinite(video.duration) &&
+            video.duration >= 0
+              ? video.duration
+              : null,
+          publishedAt:
+            typeof video.create_time === 'number' &&
+            Number.isFinite(video.create_time) &&
+            video.create_time > 0
+              ? new Date(video.create_time * 1000).toISOString()
+              : null,
+          scheduledAt: null,
+          views: toNonNegativeCount(video.view_count),
+          likes: toNonNegativeCount(video.like_count),
+          comments: toNonNegativeCount(video.comment_count),
+          shares: toNonNegativeCount(video.share_count),
+        });
+      }
+
+      if (!payload?.data?.has_more || payload?.data?.cursor === undefined) {
+        break;
+      }
+      cursor = payload.data.cursor;
+    }
+
+    return { posts, warnings: [] };
   },
 };

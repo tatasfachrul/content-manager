@@ -7,6 +7,7 @@ import {
   Cable,
   CalendarDays,
   Columns3,
+  Film,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
@@ -34,6 +35,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/board", label: "Board", icon: Columns3 },
       { href: "/calendar", label: "Calendar", icon: CalendarDays },
+      { href: "/content", label: "Content", icon: Film },
       { href: "/list", label: "Library", icon: TableProperties },
     ],
   },

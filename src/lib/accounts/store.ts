@@ -278,3 +278,71 @@ export async function disconnectAccount(
 
   return data ? toPublicAccount(data as SocialAccountPublic) : null;
 }
+
+export interface AccountSyncState {
+  platform: SocialPlatform;
+  lastSyncedAt: string | null;
+  lastSyncError: string | null;
+}
+
+export async function listAccountSyncStates(
+  supabase: SupabaseClient,
+  userId: string
+): Promise<Map<SocialPlatform, AccountSyncState>> {
+  const result = new Map<SocialPlatform, AccountSyncState>();
+
+  const { data, error } = await supabase
+    .from('social_accounts')
+    .select('platform, last_synced_at, last_sync_error')
+    .eq('user_id', userId);
+
+  if (error) {
+    // Gracefully degrade if migration 0002 has not been applied yet.
+    return result;
+  }
+
+  for (const row of (data ?? []) as Array<{
+    platform: SocialPlatform;
+    last_synced_at: string | null;
+    last_sync_error: string | null;
+  }>) {
+    result.set(row.platform, {
+      platform: row.platform,
+      lastSyncedAt: row.last_synced_at ?? null,
+      lastSyncError: row.last_sync_error ?? null,
+    });
+  }
+
+  return result;
+}
+
+export async function updateAccountSyncState(
+  supabase: SupabaseClient,
+  userId: string,
+  platform: SocialPlatform,
+  state: { lastSyncedAt?: string | null; lastSyncError: string | null }
+): Promise<void> {
+  const payload: Record<string, string | null> = {
+    last_sync_error: state.lastSyncError,
+  };
+  if (state.lastSyncedAt !== undefined) {
+    payload.last_synced_at = state.lastSyncedAt;
+  }
+
+  const { error } = await supabase
+    .from('social_accounts')
+    .update(payload)
+    .eq('user_id', userId)
+    .eq('platform', platform);
+
+  if (error) {
+    // Gracefully ignore missing-column errors prior to migration 0002.
+    if (error.code === '42703' || error.code === 'PGRST204') {
+      return;
+    }
+    console.error(
+      `[accounts/store] Failed to update sync state for ${platform}:`,
+      error.message
+    );
+  }
+}

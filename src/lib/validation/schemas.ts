@@ -190,9 +190,39 @@ export const contentListQuerySchema = z.object({
   offset: z.coerce.number().int().min(0).optional(),
 });
 
+export const channelContentQuerySchema = z.object({
+  source: z.enum(['all', 'app', 'external']).optional(),
+  status: z
+    .enum(['all', 'published', 'scheduled', 'processing', 'failed'])
+    .optional(),
+  platform: z.enum(SOCIAL_PLATFORMS).optional(),
+  search: z.string().trim().min(1).max(200).optional(),
+  sort: z
+    .enum([
+      'date_desc',
+      'date_asc',
+      'views_desc',
+      'engagement_desc',
+      'comments_desc',
+    ])
+    .optional(),
+});
+
+export const syncChannelContentSchema = z.object({
+  platform: z.enum(SOCIAL_PLATFORMS).optional(),
+});
+
+export const linkExternalPostSchema = z.object({
+  externalRecordId: z.uuid(),
+  contentItemId: z.uuid().nullable(),
+});
+
 export type PresignUploadInput = z.infer<typeof presignUploadSchema>;
 export type PresignViewInput = z.infer<typeof presignViewSchema>;
 export type CreateContentInput = z.infer<typeof createContentSchema>;
 export type UpdateContentInput = z.infer<typeof updateContentSchema>;
 export type UpdatePlatformPostInput = z.infer<typeof updatePlatformPostSchema>;
 export type ContentListQuery = z.infer<typeof contentListQuerySchema>;
+export type ChannelContentQuery = z.infer<typeof channelContentQuerySchema>;
+export type SyncChannelContentInput = z.infer<typeof syncChannelContentSchema>;
+export type LinkExternalPostInput = z.infer<typeof linkExternalPostSchema>;
