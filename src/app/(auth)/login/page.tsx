@@ -39,13 +39,18 @@ function LoginCardSkeleton() {
   );
 }
 
+const LOGIN_ERROR_MESSAGES: Record<string, string> = {
+  unauthorized: "Authentication required. Sign in with your Supabase account.",
+  oauth_cancelled: "Google sign-in was cancelled. Try again when ready.",
+  signup_disabled: "Sign-in is restricted to approved Supabase accounts.",
+  oauth_failed:
+    "Could not complete Google sign-in. Try again or verify Google provider settings in Supabase.",
+};
+
 async function LoginCardLoader({ searchParams }: LoginPageProps) {
   const params = await searchParams;
   const rawError = Array.isArray(params.error) ? params.error[0] : params.error;
-  const initialError =
-    rawError === "unauthorized"
-      ? "This account is not authorized to access this workspace. Sign in with the configured owner email."
-      : null;
+  const initialError = rawError ? (LOGIN_ERROR_MESSAGES[rawError] ?? null) : null;
 
   return <LoginForm key={initialError ?? "clean"} initialError={initialError} />;
 }

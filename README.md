@@ -9,7 +9,7 @@ A personal, single-user cloud web application to plan, track, and auto-publish s
 - **Filterable Library (`/list`):** Search and filter across platform, workflow stage, publish status, and tags with live post links and manual performance metrics.
 - **Split Content Editor (`/content/[id]`):** Manage hooks, scripts, direct-to-R2 vertical video & thumbnail uploads with inline preview, per-platform caption/hashtag/option variants, scheduling, **Publish Now**, **Retry**, execution logs, and manual metrics (`views`, `likes`, `comments`, `shares`, `learnings`).
 - **Incremental Platform Connections (`/settings`):** Unified `PlatformPublisher` adapter behind official APIs—connect Instagram, YouTube, Facebook, or TikTok independently as soon as each platform's developer credentials are configured.
-- **Owner-Locked Security:** Supabase Auth gated by `ALLOWED_USER_EMAIL`, Postgres Row Level Security (RLS) on every table, and `AES-256-GCM` encryption for OAuth tokens at rest.
+- **Owner-Locked Security:** Supabase Auth (disable public signups in Supabase), Postgres Row Level Security (RLS) on every table, and `AES-256-GCM` encryption for OAuth tokens at rest.
 
 ## Tech Stack
 
@@ -75,12 +75,12 @@ Generate a 32-byte encryption key for `TOKEN_ENCRYPTION_KEY`:
 openssl rand -base64 32
 ```
 
-Fill in `ALLOWED_USER_EMAIL`, `TOKEN_ENCRYPTION_KEY`, Supabase credentials, and Cloudflare R2 credentials in `.env.local`. Social platform credentials can be added incrementally at any time.
+Fill in `TOKEN_ENCRYPTION_KEY`, Supabase credentials, and Cloudflare R2 credentials in `.env.local`. Social platform credentials can be added incrementally at any time.
 
 ### 2. Supabase Setup
 
 1. Create a Supabase project and enable **Email** auth in Authentication → Providers.
-2. Create your owner account matching `ALLOWED_USER_EMAIL` (disable public signups in Supabase Auth settings for extra lock-down).
+2. Create your owner account in Supabase Auth (disable public signups in Supabase Auth settings so only your account can sign in).
 3. Apply `supabase/migrations/0001_initial_schema.sql` via Supabase SQL Editor or `supabase db push`.
 
 ### 3. Cloudflare R2 Setup & CORS Policy

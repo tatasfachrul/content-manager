@@ -151,9 +151,7 @@ export async function GET(
 
   const auth = await requireOwnerOrResponse();
   if (auth.response) {
-    const loginPath =
-      auth.response.status === 403 ? "/login?error=unauthorized" : "/login";
-    const response = NextResponse.redirect(new URL(loginPath, baseUrl));
+    const response = NextResponse.redirect(new URL("/login", baseUrl));
     if (validPlatform) {
       clearOAuthStateCookie(response, validPlatform);
     }

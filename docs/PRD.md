@@ -65,7 +65,7 @@ We are building a personal, single-user cloud web application to plan, organize,
 *As the solo creator, I want my cloud workspace locked to my own email account, so that no one else can view drafts, upload media, or publish to my social channels.*
 - **Acceptance Criteria:**
   - [ ] `/login` authenticates via Supabase Auth (email/password or magic link).
-  - [ ] Server-side auth check (`src/proxy.ts` + server helpers) rejects any signed-in email that does not match `ALLOWED_USER_EMAIL`.
+  - [ ] Server-side auth check (`src/proxy.ts` + server helpers) rejects unauthenticated sessions; access is controlled in Supabase Auth (public signups disabled).
   - [ ] All Postgres tables enforce Row Level Security (`auth.uid() = user_id`).
   - [ ] Unauthenticated requests to `/board`, `/calendar`, `/list`, `/content/[id]`, `/settings`, and protected `/api/*` routes redirect to `/login` or return `401`.
 

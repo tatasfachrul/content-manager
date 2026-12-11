@@ -44,7 +44,7 @@ async function OwnerShellGuard({ children }: { children: ReactNode }) {
     ownerEmail = user.email ?? "";
   } catch (error) {
     if (error instanceof OwnerAuthError) {
-      redirect(error.status === 403 ? "/login?error=unauthorized" : "/login");
+      redirect("/login");
     }
     throw error;
   }

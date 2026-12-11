@@ -9,6 +9,7 @@ create extension if not exists pgcrypto;
 create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   new.updated_at = timezone('utc', now());
@@ -142,7 +143,7 @@ create policy "platform_posts_insert_own"
     and exists (
       select 1
       from public.content_items ci
-      where ci.id = content_item_id
+      where ci.id = platform_posts.content_item_id
         and ci.user_id = auth.uid()
     )
   );
@@ -157,7 +158,7 @@ create policy "platform_posts_update_own"
     and exists (
       select 1
       from public.content_items ci
-      where ci.id = content_item_id
+      where ci.id = platform_posts.content_item_id
         and ci.user_id = auth.uid()
     )
   );
@@ -262,7 +263,7 @@ create policy "publish_logs_insert_own"
     and exists (
       select 1
       from public.platform_posts pp
-      where pp.id = platform_post_id
+      where pp.id = publish_logs.platform_post_id
         and pp.user_id = auth.uid()
     )
   );

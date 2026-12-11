@@ -29,7 +29,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Stack & Version Anchors
 - **Framework:** Next.js `16.5.1` (App Router, `cacheComponents: true`, `partialPrefetching: true`), React `19.3.1`, TypeScript `5`, Tailwind CSS `4.3.3` (`@tailwindcss/turbopack`).
-- **Database & Auth:** Supabase Postgres (with RLS) + Supabase Auth (`@supabase/ssr`), single-owner locked via `ALLOWED_USER_EMAIL`.
+- **Database & Auth:** Supabase Postgres (with RLS) + Supabase Auth (`@supabase/ssr`), access controlled in Supabase Auth (disable public signups).
 - **Media Storage:** Cloudflare R2 via `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner`.
 - **Hosting & Cron:** Vercel Fluid Compute + **Vercel Schedules** (`vercel.json` `schedules` targeting a private `handleSchedule` function).
 

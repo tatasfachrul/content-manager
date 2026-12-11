@@ -56,14 +56,6 @@ export function getSupabaseAdminEnv(): SupabaseAdminEnv {
   };
 }
 
-export function getAllowedUserEmail(): string {
-  const email = process.env.ALLOWED_USER_EMAIL?.trim().toLowerCase();
-
-  assertRequiredVars([['ALLOWED_USER_EMAIL', email]]);
-
-  return email as string;
-}
-
 export interface R2Env {
   accountId: string;
   accessKeyId: string;

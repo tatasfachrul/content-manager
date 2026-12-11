@@ -45,7 +45,7 @@ Track progress using `- [ ]` (pending), `- [/]` (in progress), and `- [x]` (done
 - **Files:** `src/lib/supabase/client.ts`, `src/lib/supabase/server.ts`, `src/lib/supabase/admin.ts`, `src/lib/auth/owner.ts`, `src/proxy.ts`, `src/app/(auth)/login/page.tsx`, `src/app/api/auth/logout/route.ts`
 - **Scope:**
   - Implement browser, server (cookie-backed `@supabase/ssr`), and service-role admin clients (`server-only` guard on `admin.ts`).
-  - Implement `src/proxy.ts` (Next.js 16 Proxy convention, not deprecated `middleware.ts`) to refresh Supabase sessions and enforce `ALLOWED_USER_EMAIL` on protected routes.
+  - Implement `src/proxy.ts` (Next.js 16 Proxy convention, not deprecated `middleware.ts`) to refresh Supabase sessions and enforce authenticated access on protected routes.
   - Implement `requireOwner()` server helper used by all protected Route Handlers and Server Components.
   - Build `/login` page with email/password sign-in and clear unauthorized-email error state.
 - **Done when:** Unauthenticated visitors redirect to `/login`; unauthorized emails are blocked; authenticated owner reaches `/board`.

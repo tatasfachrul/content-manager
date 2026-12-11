@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { getAllowedUserEmail, getSupabaseEnv } from "@/lib/env";
+import { getSupabaseEnv } from "@/lib/env";
 
 function isPublicScheduleRoute(pathname: string): boolean {
   return (
@@ -10,6 +10,10 @@ function isPublicScheduleRoute(pathname: string): boolean {
 
 function isLogoutRoute(pathname: string): boolean {
   return pathname === "/api/auth/logout";
+}
+
+function isAuthCallbackRoute(pathname: string): boolean {
+  return pathname === "/auth/callback" || pathname.startsWith("/auth/callback/");
 }
 
 function isLoginRoute(pathname: string): boolean {
@@ -27,24 +31,14 @@ function copyCookies(source: NextResponse, target: NextResponse): NextResponse {
   return target;
 }
 
-function matchesAllowedEmail(email: string | null | undefined): boolean {
-  if (!email) {
-    return false;
-  }
-
-  try {
-    return (
-      email.trim().toLowerCase() === getAllowedUserEmail().trim().toLowerCase()
-    );
-  } catch {
-    return false;
-  }
-}
-
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (isPublicScheduleRoute(pathname) || isLogoutRoute(pathname)) {
+  if (
+    isPublicScheduleRoute(pathname) ||
+    isLogoutRoute(pathname) ||
+    isAuthCallbackRoute(pathname)
+  ) {
     return NextResponse.next();
   }
 
@@ -89,18 +83,12 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isOwner = Boolean(user && matchesAllowedEmail(user.email));
-
   if (isLoginRoute(pathname)) {
-    if (user && isOwner) {
+    if (user) {
       return copyCookies(
         supabaseResponse,
         NextResponse.redirect(new URL("/board", request.url))
       );
-    }
-
-    if (user && !isOwner) {
-      await supabase.auth.signOut();
     }
 
     return supabaseResponse;
@@ -117,17 +105,6 @@ export async function proxy(request: NextRequest) {
       );
     }
 
-    if (!isOwner) {
-      await supabase.auth.signOut();
-      return copyCookies(
-        supabaseResponse,
-        NextResponse.json(
-          { error: "This account is not authorized to access this workspace." },
-          { status: 403 }
-        )
-      );
-    }
-
     return supabaseResponse;
   }
 
@@ -135,16 +112,6 @@ export async function proxy(request: NextRequest) {
     return copyCookies(
       supabaseResponse,
       NextResponse.redirect(new URL("/login", request.url))
-    );
-  }
-
-  if (!isOwner) {
-    await supabase.auth.signOut();
-    const unauthorizedUrl = new URL("/login", request.url);
-    unauthorizedUrl.searchParams.set("error", "unauthorized");
-    return copyCookies(
-      supabaseResponse,
-      NextResponse.redirect(unauthorizedUrl)
     );
   }
 

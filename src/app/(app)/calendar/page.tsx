@@ -114,7 +114,7 @@ async function CalendarLoader() {
     userId = user.id;
   } catch (error) {
     if (error instanceof OwnerAuthError) {
-      redirect(error.status === 403 ? "/login?error=unauthorized" : "/login");
+      redirect("/login");
     }
     throw error;
   }

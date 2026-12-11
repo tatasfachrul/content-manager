@@ -1,6 +1,5 @@
 import type { User } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { getAllowedUserEmail } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
 export class OwnerAuthError extends Error {
@@ -13,28 +12,11 @@ export class OwnerAuthError extends Error {
   }
 }
 
-export function isAllowedOwnerEmail(email: string | null | undefined): boolean {
-  if (!email) {
-    return false;
-  }
-
-  const normalizedEmail = email.trim().toLowerCase();
-  if (!normalizedEmail) {
-    return false;
-  }
-
-  return normalizedEmail === getAllowedUserEmail().trim().toLowerCase();
-}
-
 export async function getOwnerUser(): Promise<User | null> {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
 
   if (error || !data.user) {
-    return null;
-  }
-
-  if (!isAllowedOwnerEmail(data.user.email)) {
     return null;
   }
 
@@ -47,13 +29,6 @@ export async function requireOwner(): Promise<User> {
 
   if (error || !data.user) {
     throw new OwnerAuthError(401, "Authentication required.");
-  }
-
-  if (!isAllowedOwnerEmail(data.user.email)) {
-    throw new OwnerAuthError(
-      403,
-      "This account is not authorized to access this workspace."
-    );
   }
 
   return data.user;

@@ -41,9 +41,7 @@ export async function GET(
 
   const auth = await requireOwnerOrResponse();
   if (auth.response) {
-    const loginPath =
-      auth.response.status === 403 ? "/login?error=unauthorized" : "/login";
-    return NextResponse.redirect(new URL(loginPath, baseUrl));
+    return NextResponse.redirect(new URL("/login", baseUrl));
   }
 
   const { platform: rawPlatform } = await context.params;

@@ -5,7 +5,7 @@ description: Security, Supabase RLS, OAuth token encryption, and Cloudflare R2 m
 # Security, Supabase & Cloudflare R2 Rules
 
 ## Single-Owner Auth & Supabase RLS
-- This application is single-owner (`ALLOWED_USER_EMAIL`). Enforce the email allowlist both in `src/proxy.ts` and in `requireOwner()` (`src/lib/auth/owner.ts`).
+- Access is controlled directly in Supabase Auth (disable public signups and manage users in Supabase). Enforce authenticated session checks both in `src/proxy.ts` and in `requireOwner()` (`src/lib/auth/owner.ts`).
 - Never skip RLS: every table in `supabase/migrations/` must enable `ROW LEVEL SECURITY` with explicit `SELECT`, `INSERT`, `UPDATE`, and `DELETE` policies tied to `auth.uid()`.
 - Separate Supabase clients strictly:
   - `src/lib/supabase/client.ts` — browser client (anon/publishable key only).
