@@ -18,11 +18,11 @@ Track progress using `- [ ]` (pending), `- [/]` (in progress), and `- [x]` (done
 
 ## Phase 1 — Foundation, Database, Storage & Auth
 
-### T1.1 Install Core Dependencies
+### [x] T1.1 Install Core Dependencies
 - **Packages:** `@supabase/supabase-js`, `@supabase/ssr`, `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `@vercel/schedules`, `zod`, `lucide-react`
 - **Done when:** `package.json` and `package-lock.json` updated; `npm run build` succeeds.
 
-### T1.2 Database Schema & RLS Migration
+### [x] T1.2 Database Schema & RLS Migration
 - **Files:** `supabase/migrations/0001_initial_schema.sql`
 - **Scope:**
   - Create enums or `CHECK` constraints for `content_stage`, `social_platform`, `publish_status`, `account_status`.
@@ -33,7 +33,7 @@ Track progress using `- [ ]` (pending), `- [/]` (in progress), and `- [x]` (done
   - Add helper SQL RPC `claim_due_platform_posts(p_limit int)` using `FOR UPDATE SKIP LOCKED` for atomic scheduler claiming.
 - **Done when:** Migration SQL parses cleanly and covers all tables, constraints, indexes, and RLS policies.
 
-### T1.3 Shared Domain Types & Zod Schemas
+### [x] T1.3 Shared Domain Types & Zod Schemas
 - **Files:** `src/types/content.ts`, `src/lib/validation/schemas.ts`, `src/lib/env.ts`
 - **Scope:**
   - Define strict TypeScript types for `ContentItem`, `PlatformPost`, `SocialAccountPublic` (never exposing token ciphertext), `PublishLog`, and `PlatformOptions` per platform.
@@ -41,7 +41,7 @@ Track progress using `- [ ]` (pending), `- [/]` (in progress), and `- [x]` (done
   - Add typed env accessor helpers (`getSupabaseEnv()`, `getR2Env()`, `getPlatformEnv(platform)`) that fail clearly when required vars are missing without crashing unconfigured platforms.
 - **Done when:** `npx tsc --noEmit` passes with zero errors.
 
-### T1.4 Supabase Clients & Owner-Locked Auth Gate
+### [x] T1.4 Supabase Clients & Owner-Locked Auth Gate
 - **Files:** `src/lib/supabase/client.ts`, `src/lib/supabase/server.ts`, `src/lib/supabase/admin.ts`, `src/lib/auth/owner.ts`, `src/proxy.ts`, `src/app/(auth)/login/page.tsx`, `src/app/api/auth/logout/route.ts`
 - **Scope:**
   - Implement browser, server (cookie-backed `@supabase/ssr`), and service-role admin clients (`server-only` guard on `admin.ts`).
@@ -50,7 +50,7 @@ Track progress using `- [ ]` (pending), `- [/]` (in progress), and `- [x]` (done
   - Build `/login` page with email/password sign-in and clear unauthorized-email error state.
 - **Done when:** Unauthenticated visitors redirect to `/login`; unauthorized emails are blocked; authenticated owner reaches `/board`.
 
-### T1.5 Cloudflare R2 Client & Presigned Media Routes
+### [x] T1.5 Cloudflare R2 Client & Presigned Media Routes
 - **Files:** `src/lib/r2/client.ts`, `src/app/api/media/presign-upload/route.ts`, `src/app/api/media/presign-view/route.ts`
 - **Scope:**
   - Configure S3Client for `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com` with `region: 'auto'`.
@@ -59,7 +59,7 @@ Track progress using `- [ ]` (pending), `- [/]` (in progress), and `- [x]` (done
   - Scope object keys under `users/<userId>/content/<contentId>/<kind>-<uuid>.<ext>` and verify ownership in `presign-view`.
 - **Done when:** Presigned `PUT` and `GET` endpoints validate input/ownership and reject disallowed MIME types or oversize files.
 
-### T1.6 App Shell & Navigation
+### [x] T1.6 App Shell & Navigation
 - **Files:** `src/app/(app)/layout.tsx`, `src/app/(app)/page.tsx`, `src/components/layout/AppShell.tsx`, `src/components/layout/Sidebar.tsx`, `src/components/layout/PlatformBadge.tsx`, `src/components/ui/*`
 - **Scope:**
   - Protected app layout with `<Suspense>` boundary compatible with Next.js 16 `cacheComponents`.
@@ -71,7 +71,7 @@ Track progress using `- [ ]` (pending), `- [/]` (in progress), and `- [x]` (done
 
 ## Phase 2 — Core Content CRUD, R2 Uploader & UI Views
 
-### T2.1 Content & Platform Posts API Routes
+### [x] T2.1 Content & Platform Posts API Routes
 - **Files:** `src/app/api/content/route.ts`, `src/app/api/content/[id]/route.ts`, `src/app/api/content/[id]/platforms/[platform]/route.ts`
 - **Scope:**
   - `GET /api/content`: filter by `stage`, `platform`, `status`, `tag`, `search`, `from`/`to` date range; join `platform_posts`.
@@ -82,7 +82,7 @@ Track progress using `- [ ]` (pending), `- [/]` (in progress), and `- [x]` (done
   - `PATCH /api/content/[id]/platforms/[platform]`: update caption, hashtags, title, `platform_options`, `enabled`, `scheduled_at`, `status` (`draft` ↔ `scheduled`), `published_url`, and manual metrics (`views`, `likes`, `comments`, `shares`, `learnings`).
 - **Done when:** Full CRUD works end-to-end with Zod validation and proper HTTP status codes.
 
-### T2.2 Kanban Board (`/board`)
+### [x] T2.2 Kanban Board (`/board`)
 - **Files:** `src/app/(app)/board/page.tsx`, `src/components/board/KanbanBoard.tsx`, `src/components/board/KanbanColumn.tsx`, `src/components/board/ContentCard.tsx`, `src/components/board/NewContentModal.tsx`
 - **Scope:**
   - 6 columns: `Idea`, `Scripting`, `Filming`, `Editing`, `Ready`, `Posted`.
@@ -91,14 +91,14 @@ Track progress using `- [ ]` (pending), `- [/]` (in progress), and `- [x]` (done
   - Cards display title, tags, video-uploaded indicator, and 4 platform status pills.
 - **Done when:** Creating and moving cards updates DB and survives page reload.
 
-### T2.3 Split Single-Piece Editor (`/content/[id]`)
+### [x] T2.3 Split Single-Piece Editor (`/content/[id]`)
 - **Files:** `src/app/(app)/content/[id]/page.tsx`, `src/components/editor/ContentEditor.tsx`, `src/components/editor/MediaUploader.tsx`, `src/components/editor/PlatformTab.tsx`, `src/components/editor/MetricsPanel.tsx`, `src/components/editor/PublishLogList.tsx`
 - **Scope:**
   - Left column: Title, tags editor, stage selector, hook & script textareas, notes, and `MediaUploader` (direct browser-to-R2 `PUT` with progress bar + HTML5 9:16 video preview & thumbnail preview via presigned `GET`).
   - Right column: Tabs for `Instagram`, `YouTube Shorts`, `Facebook`, `TikTok` with enable toggle, "Copy from base caption" helper, platform-specific fields (YT title/privacy, TikTok Direct Post vs Drafts mode), timezone-aware `scheduled_at` picker, "Schedule", "Publish Now", and "Retry" buttons, status badge, error banner, live `published_url` input/link, `MetricsPanel`, and `PublishLogList`.
 - **Done when:** Video uploads directly to R2, previews inline, and all per-platform variants + manual metrics save cleanly.
 
-### T2.4 Calendar View (`/calendar`)
+### [x] T2.4 Calendar View (`/calendar`)
 - **Files:** `src/app/(app)/calendar/page.tsx`, `src/components/calendar/ScheduleCalendar.tsx`, `src/components/calendar/CalendarEventChip.tsx`
 - **Scope:**
   - Monthly and Weekly view toggle with Previous / Today / Next navigation.
@@ -106,7 +106,7 @@ Track progress using `- [ ]` (pending), `- [/]` (in progress), and `- [x]` (done
   - Clicking a chip navigates to `/content/[id]?platform=<platform>`.
 - **Done when:** Scheduled and published items display accurately in local timezone across month and week boundaries.
 
-### T2.5 Filterable Table View (`/list`)
+### [x] T2.5 Filterable Table View (`/list`)
 - **Files:** `src/app/(app)/list/page.tsx`, `src/components/list/ContentTable.tsx`, `src/components/list/TableFilters.tsx`
 - **Scope:**
   - Filters for search query, workflow stage, platform, publish status, and tag.

@@ -1,26 +1,134 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-canvas: #111214;
+  --bg-surface: #191B1F;
+  --bg-elevated: #22252B;
+  --border-subtle: #2B2F38;
+  --border-hover: #434957;
+  --border-control: #687082;
+  --text-primary: #F4F5F7;
+  --text-secondary: #A7AEBC;
+  --text-muted: #949CAB;
+  --accent-primary: #F5A524;
+  --accent-hover: #FFB743;
+  --accent-ink: #111214;
+  --status-published-fg: #6EE7B7;
+  --status-published-bg: #102820;
+  --status-published-icon: #34D399;
+  --status-scheduled-fg: #93C5FD;
+  --status-scheduled-bg: #132238;
+  --status-scheduled-icon: #60A5FA;
+  --status-processing-fg: #FCD34D;
+  --status-processing-bg: #2B200B;
+  --status-processing-icon: #F5A524;
+  --status-failed-fg: #FCA5A5;
+  --status-failed-bg: #331518;
+  --status-failed-border: #5C2329;
+  --status-failed-icon: #F87171;
+  --platform-instagram: #F472B6;
+  --platform-youtube: #FF6B6B;
+  --platform-facebook: #60A5FA;
+  --platform-tiktok: #2DD4BF;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-hover: var(--border-hover);
+  --color-border-control: var(--border-control);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--accent-primary);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-status-published-fg: var(--status-published-fg);
+  --color-status-published-bg: var(--status-published-bg);
+  --color-status-published-icon: var(--status-published-icon);
+  --color-status-scheduled-fg: var(--status-scheduled-fg);
+  --color-status-scheduled-bg: var(--status-scheduled-bg);
+  --color-status-scheduled-icon: var(--status-scheduled-icon);
+  --color-status-processing-fg: var(--status-processing-fg);
+  --color-status-processing-bg: var(--status-processing-bg);
+  --color-status-processing-icon: var(--status-processing-icon);
+  --color-status-failed-fg: var(--status-failed-fg);
+  --color-status-failed-bg: var(--status-failed-bg);
+  --color-status-failed-border: var(--status-failed-border);
+  --color-status-failed-icon: var(--status-failed-icon);
+  --color-platform-instagram: var(--platform-instagram);
+  --color-platform-youtube: var(--platform-youtube);
+  --color-platform-facebook: var(--platform-facebook);
+  --color-platform-tiktok: var(--platform-tiktok);
+  --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    overflow-x: clip;
+  }
+
+  a[href],
+  button,
+  summary,
+  select,
+  label[for],
+  label:has(> input[type="checkbox"], > input[type="radio"]),
+  [role="button"],
+  [role="link"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  [role="switch"],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"],
+  input[type="submit"],
+  input[type="button"],
+  input[type="reset"],
+  input[type="range"],
+  input[type="color"] {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
+
+  .font-mono,
+  code,
+  kbd,
+  samp,
+  pre {
+    font-variant-numeric: tabular-nums;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
