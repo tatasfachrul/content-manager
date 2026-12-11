@@ -160,7 +160,7 @@ Track progress using `- [ ]` (pending), `- [/]` (in progress), and `- [x]` (done
   - Also supports manual status poll trigger when a post is in `processing`.
 - **Done when:** Clicking "Publish Now" or "Retry" in `/content/[id]` runs the pipeline and updates UI status/logs immediately.
 
-### T4.2 Vercel Schedules Private Runner
+### [x] T4.2 Vercel Schedules Private Runner
 - **Files:** `src/app/api/schedules/publish/route.ts`, `vercel.json`
 - **Scope:**
   - Export `POST = handleSchedule(async (metadata) => ...)` using `@vercel/schedules`.
